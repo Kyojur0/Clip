@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.cutiegpt.Clip</string>
+    <key>CFBundleName</key><string>Clip</string>
+    <key>CFBundleDisplayName</key><string>Clip</string>
+    <key>CFBundleExecutable</key><string>Clip</string>
+    <key>CFBundleIconFile</key><string>Clip.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPasteboardUsageDescription</key><string>Clip keeps your last 100 copied texts and images in memory while it is open.</string>
+    <key>NSAccessibilityUsageDescription</key><string>Clip uses Accessibility to find your text cursor and paste your selection into the original app.</string>
+</dict>
+</plist>
