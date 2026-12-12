@@ -22,9 +22,25 @@ private final class PreviewScroll: NSScrollView {
     }
 }
 
+final class SelectionView: FlippedView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 9, yRadius: 9)
+        NSColor.labelColor.withAlphaComponent(0.09).setFill()
+        outline.fill()
+        NSColor.labelColor.withAlphaComponent(0.045).setStroke()
+        outline.stroke()
+        Card.accent(dark).setFill()
+        NSBezierPath(roundedRect: NSRect(x: 0, y: 9, width: 3, height: max(0, bounds.height - 18)),
+                     xRadius: 1.5, yRadius: 1.5).fill()
+    }
+}
+
 final class Card: FlippedView {
-    private static let line: CGFloat = 19
-    private static let font = NSFont.systemFont(ofSize: 14)
+    private static let line: CGFloat = 21
+    private static let font = NSFont.systemFont(ofSize: 15)
     private static let style: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = line
@@ -33,89 +49,136 @@ final class Card: FlippedView {
         return style
     }()
 
+    static func accent(_ dark: Bool) -> NSColor {
+        dark ? NSColor(srgbRed: 0.58, green: 0.78, blue: 1, alpha: 1) : .systemBlue
+    }
+
     let entry: Entry
+    private let icon = NSImageView()
+    private let enter = NSImageView()
+    private let animation = LayoutMotion()
+    private var progress: CGFloat = 0
+    private var inner: NSScrollView?
+    private var image: NSImage?
+    private(set) var isExpanded = false
+    private(set) var totalPreviewLines = 0
+    var canExpand: Bool { image != nil || totalPreviewLines > 4 }
+    var scrollable: Bool { inner != nil }
+    var visibleLines: Int { min(isExpanded ? 10 : 4, totalPreviewLines) }
     var selected = false {
         didSet {
-            guard selected != oldValue else { return }
-            needsDisplay = true
-            if let text = inner?.documentView as? NSTextView { text.textColor = foreground }
+            guard oldValue != selected else { return }
+            enter.isHidden = !selected
+            updateColors()
         }
     }
-    private var inner: NSScrollView?
-    private var lines = 1
-    private var image: NSImage?
-    private var expanded = false
-    private(set) var totalPreviewLines = 0
-    var canExpand: Bool { totalPreviewLines > 4 }
-    var scrollable: Bool { inner != nil }
-    var visibleLines: Int { lines }
-    var isExpanded: Bool { expanded }
-    private var textX: CGFloat { entry.isLink ? 38 : 13 }
-    private var textWidth: CGFloat { bounds.width - textX - 13 }
-    private var textRect: NSRect {
-        NSRect(x: textX, y: 11, width: textWidth, height: CGFloat(lines) * Self.line)
-    }
+    private var textWidth: CGFloat { max(1, bounds.width - 78) }
+    private var textRect: NSRect { NSRect(x: 41, y: 10, width: textWidth, height: bounds.height - 20) }
     private var dark: Bool { effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
-    private var foreground: NSColor {
-        if selected { return .white }
-        if entry.isLink {
-            return dark ? NSColor(srgbRed: 0.54, green: 0.76, blue: 1, alpha: 1) : .systemBlue
-        }
-        return .labelColor
-    }
+    private var foreground: NSColor { entry.isLink ? Self.accent(dark) : .labelColor }
 
     init(entry: Entry, width: CGFloat) {
         self.entry = entry
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 1))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 42))
+        clipsToBounds = true
+        let name = entry.thumbnail != nil ? "photo" : entry.isLink ? "link" : "text.alignleft"
+        icon.image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
+        enter.image = NSImage(systemSymbolName: "return", accessibilityDescription: nil)
+        for view in [icon, enter] {
+            view.imageScaling = .scaleProportionallyUpOrDown
+            view.setAccessibilityElement(false)
+            addSubview(view)
+        }
+        enter.wantsLayer = true
+        enter.isHidden = true
         if let thumb = entry.thumbnail {
-            let size = NSSize(width: thumb.width, height: thumb.height)
-            image = NSImage(cgImage: thumb, size: size)
-            setFrameSize(NSSize(width: width, height: 138))
-            setAccessibilityLabel("Copied image")
+            image = NSImage(cgImage: thumb, size: NSSize(width: thumb.width, height: thumb.height))
+            setAccessibilityLabel("Copied image, " + entry.details)
         } else {
             measure()
             setAccessibilityLabel(entry.preview)
         }
+        updateColors()
+        resize()
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColors()
+    }
+
+    func updateColors() {
+        let secondary = dark ? NSColor(srgbRed: 0.68, green: 0.68, blue: 0.73, alpha: 1)
+                             : NSColor(white: 0.34, alpha: 1)
+        icon.contentTintColor = selected || entry.isLink ? Self.accent(dark) : secondary
+        enter.contentTintColor = secondary
+        inner?.scrollerKnobStyle = dark ? .light : .dark
+        needsDisplay = true
+    }
+
+    func showReturnKey(_ motion: Motion) { motion.reveal(enter) }
 
     private func attributes() -> [NSAttributedString.Key: Any] {
         [.font: Self.font, .paragraphStyle: Self.style, .foregroundColor: foreground]
     }
 
     private func measure() {
-        // Only distinguish 1...10 lines and overflow. Never measure all the copied text here.
         let size = NSSize(width: textWidth, height: 12 * Self.line)
         let rect = (entry.preview as NSString).boundingRect(with: size, options: .usesLineFragmentOrigin,
                                                            attributes: attributes())
         totalPreviewLines = min(11, max(1, Int(ceil(rect.height / Self.line))))
         if entry.preview.count >= 1024 { totalPreviewLines = 11 }
-        resize()
+    }
+
+    private func imageSize(_ image: NSImage) -> NSSize {
+        let start = min(textWidth, 142)
+        let width = start + (textWidth - start) * progress
+        let scale = min(width / image.size.width, (82 + 100 * progress) / image.size.height, 1)
+        return NSSize(width: round(image.size.width * scale), height: round(image.size.height * scale))
     }
 
     private func resize() {
-        lines = min(expanded ? 10 : 4, totalPreviewLines)
-        setFrameSize(NSSize(width: bounds.width, height: CGFloat(lines) * Self.line + 22))
+        let low = CGFloat(min(4, totalPreviewLines))
+        let high = CGFloat(min(10, totalPreviewLines))
+        let height = image.map { imageSize($0).height } ?? ((low + (high - low) * progress) * Self.line)
+        setFrameSize(NSSize(width: bounds.width, height: max(42, round(height) + 20)))
+        icon.frame = NSRect(x: 11, y: floor(bounds.midY - 8), width: 16, height: 16)
+        enter.frame = NSRect(x: bounds.width - 27, y: floor(bounds.midY - 8), width: 16, height: 16)
         needsDisplay = true
     }
 
-    func expand(_ value: Bool) {
-        guard canExpand, expanded != value else { return }
-        expanded = value
+    func expand(_ value: Bool, duration: Double = 0, layout: @escaping () -> Void = {}) {
+        guard canExpand, value != isExpanded || animation.active else { return }
+        isExpanded = value
         inner?.removeFromSuperview()
         inner = nil
-        resize()
-        guard expanded, totalPreviewLines > 10, let string = entry.data.text else { return }
+        let start = progress
+        let end: CGFloat = value ? 1 : 0
+        animation.run(in: self, for: duration * Double(abs(end - start))) { [weak self] fraction in
+            guard let self else { return }
+            self.progress = start + (end - start) * fraction
+            self.resize()
+            if fraction == 1 && value { self.installScrollableText() }
+            layout()
+        }
+    }
 
+    func settle() {
+        if isExpanded || animation.active { expand(false) }
+    }
+
+    private func installScrollableText() {
+        guard totalPreviewLines > 10, let string = entry.data.text else { return }
         let scroll = PreviewScroll(frame: textRect)
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
         scroll.hasVerticalScroller = true
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
-        scroll.scrollerKnobStyle = .light
+        scroll.scrollerKnobStyle = dark ? .light : .dark
         let text = PreviewText(frame: NSRect(origin: .zero, size: scroll.contentSize))
         text.isEditable = false
         text.isSelectable = false
@@ -148,39 +211,25 @@ final class Card: FlippedView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 10, yRadius: 10)
-        let blue = NSColor(srgbRed: 0.035, green: 0.36, blue: 0.90, alpha: 1)
-        let base = dark ? NSColor(white: 1, alpha: 0.082) : NSColor(white: 1, alpha: 0.88)
-        (selected ? blue : base).setFill()
-        path.fill()
         if let image {
-            let box = bounds.insetBy(dx: 7, dy: 7)
-            let scale = min(box.width / image.size.width, box.height / image.size.height)
-            let w = image.size.width * scale
-            let h = image.size.height * scale
-            let rect = NSRect(x: box.midX - w/2, y: box.midY - h/2, width: w, height: h)
+            let size = imageSize(image)
+            let rect = NSRect(x: 41, y: round(bounds.midY - size.height/2), width: size.width, height: size.height)
+            let clip = NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8)
             NSGraphicsContext.saveGraphicsState()
-            NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6).addClip()
+            clip.addClip()
             image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
                        hints: [.interpolation: NSImageInterpolation.high])
+            NSColor.white.withAlphaComponent(0.16).setStroke()
+            clip.stroke()
             NSGraphicsContext.restoreGraphicsState()
-        } else {
-            if entry.isLink {
-                let icon = NSImage(systemSymbolName: "link", accessibilityDescription: nil)?
-                    .withSymbolConfiguration(.init(paletteColors: [foreground]))
-                icon?.draw(in: NSRect(x: 12, y: 12, width: 18, height: 17), from: .zero,
-                           operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            }
-            if inner == nil {
-                NSGraphicsContext.saveGraphicsState()
-                NSBezierPath(rect: textRect).addClip()
-                let text = NSAttributedString(string: entry.preview, attributes: attributes())
-                text.draw(with: textRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-                NSGraphicsContext.restoreGraphicsState()
-            }
+        } else if inner == nil {
+            NSGraphicsContext.saveGraphicsState()
+            NSBezierPath(rect: textRect).addClip()
+            let text = NSAttributedString(string: entry.preview, attributes: attributes())
+            var rect = textRect
+            if animation.active { rect.size.height = 10 * Self.line }
+            text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            NSGraphicsContext.restoreGraphicsState()
         }
-        (dark || selected ? NSColor.white : NSColor.black).withAlphaComponent(dark ? 0.13 : 0.10).setStroke()
-        path.lineWidth = 1
-        path.stroke()
     }
 }

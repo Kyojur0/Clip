@@ -59,9 +59,12 @@ final class Entry {
     let thumbnail: CGImage?
     let isLink: Bool
     let preview: String
+    let details: String
+    let copiedAt: Date
 
-    init?(_ data: Snapshot) {
+    init?(_ data: Snapshot, copiedAt: Date = Date()) {
         self.data = data
+        self.copiedAt = copiedAt
         if let text = data.text, !text.isEmpty {
             key = SHA256.hash(data: Data(text.utf8))
             thumbnail = nil
@@ -69,6 +72,12 @@ final class Entry {
             // Bound layout work for collapsed cards, even for multi-megabyte copies.
             let prefix = String(text.prefix(1025))
             preview = prefix.count > 1024 ? String(prefix.prefix(1024)) + "…" : prefix
+            if isLink, let host = URLComponents(string: preview)?.host, !host.isEmpty {
+                details = host
+            } else {
+                let count = text.count
+                details = count == 1 ? "1 character" : "\(count) characters"
+            }
         } else if let image = data.image,
                   let source = CGImageSourceCreateWithData(image.data as CFData, nil),
                   let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, [
@@ -81,7 +90,22 @@ final class Entry {
             thumbnail = thumb
             isLink = false
             preview = ""
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+            if let w = properties?[kCGImagePropertyPixelWidth] as? Int,
+               let h = properties?[kCGImagePropertyPixelHeight] as? Int {
+                details = "\(w) × \(h)"
+            } else {
+                details = "Image"
+            }
         } else { return nil }
+    }
+
+    func age(at now: Date = Date()) -> String {
+        let elapsed = max(0, Int(now.timeIntervalSince(copiedAt)))
+        if elapsed < 60 { return "Just now" }
+        if elapsed < 3600 { return "\(elapsed / 60) min ago" }
+        if elapsed < 86400 { return "\(elapsed / 3600) hr ago" }
+        return "\(elapsed / 86400) d ago"
     }
 }
 
@@ -114,17 +138,18 @@ final class History {
         guard count != lastChange else { return }
         lastChange = count
         let epoch = generation
+        let copiedAt = Date()
         guard let data = Snapshot.read(board), board.changeCount == count else { return }
         serial += 1
         let order = serial
         // Immediate text copies must already be selectable on the very next hotkey event.
         if let text = data.text, text.utf8.count <= 32_768 {
-            if let entry = Entry(data) { accept(entry, order: order) }
+            if let entry = Entry(data, copiedAt: copiedAt) { accept(entry, order: order) }
             return
         }
         worker.async {
             autoreleasepool {
-                guard let entry = Entry(data) else { return }
+                guard let entry = Entry(data, copiedAt: copiedAt) else { return }
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.generation == epoch else { return }
                     self.accept(entry, order: order)

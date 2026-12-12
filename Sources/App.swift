@@ -12,7 +12,7 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
 
     init(hotkey: HotKey) {
         self.hotkey = hotkey
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 444, height: 355),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 444, height: 393),
                    styleMask: [.titled, .closable], backing: .buffered, defer: false)
         isReleasedWhenClosed = false
         isRestorable = false
@@ -42,8 +42,8 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         hint.textColor = .secondaryLabelColor
         hint.frame = NSRect(x: 149, y: 55, width: 282, height: 20)
         form.addSubview(hint)
-        label("Open animation", y: 83)
-        let slider = NSSlider(value: prefs.double(forKey: "duration"), minValue: 0, maxValue: 200,
+        label("Motion", y: 83)
+        let slider = NSSlider(value: Double(prefs.object(forKey: "duration") as? Int ?? Motion.standard), minValue: 0, maxValue: 320,
                               target: self, action: #selector(duration(_:)))
         slider.frame = NSRect(x: 147, y: 88, width: 194, height: 22)
         slider.isContinuous = true
@@ -67,11 +67,15 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         form.addSubview(location)
         label("Direct paste", y: 231)
         button(access, "", x: 145, y: 231, width: 275, action: #selector(enable))
+        let shortcuts = NSButton(checkboxWithTitle: "Show keyboard hints", target: self, action: #selector(changeHints(_:)))
+        shortcuts.frame = NSRect(x: 149, y: 274, width: 265, height: 26)
+        shortcuts.state = prefs.bool(forKey: "hideHints") ? .off : .on
+        form.addSubview(shortcuts)
         let detail = NSTextField(wrappingLabelWithString:
             "Clip keeps up to 100 copies in memory until you quit, including sensitive text. Hold Shift when pasting for plain text.")
         detail.textColor = .secondaryLabelColor
         detail.font = .systemFont(ofSize: 12)
-        detail.frame = NSRect(x: 25, y: 282, width: 394, height: 56)
+        detail.frame = NSRect(x: 25, y: 320, width: 394, height: 56)
         form.addSubview(detail)
         center()
     }
@@ -129,6 +133,10 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         let ms = Int((sender.doubleValue / 5).rounded()) * 5
         displayTiming(ms)
         UserDefaults.standard.set(ms, forKey: "duration")
+    }
+    @objc private func changeHints(_ sender: NSButton) {
+        UserDefaults.standard.set(sender.state != .on, forKey: "hideHints")
+        onUpdate?()
     }
     @objc private func theme(_ sender: NSSegmentedControl) {
         UserDefaults.standard.set(sender.selectedSegment, forKey: "style")

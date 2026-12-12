@@ -131,7 +131,7 @@ enum Placement {
         return NSRect(x: floor(x), y: floor(y), width: width, height: height)
     }
 
-    static func popup(size: NSSize, target: NSRunningApplication?) -> NSRect {
+    static func popup(size: NSSize, target: NSRunningApplication?) -> (rect: NSRect, pivot: CGPoint) {
         let mouse = NSEvent.mouseLocation
         let screens = NSScreen.screens
         var anchor = NSRect(origin: mouse, size: .zero)
@@ -141,7 +141,10 @@ enum Placement {
             anchor = caret
         }
         let screen = screens.first { $0.frame.contains(NSPoint(x: anchor.minX, y: anchor.midY)) } ?? NSScreen.main
-        return frame(anchor: anchor, available: screen?.visibleFrame ?? NSRect(origin: .zero, size: size), size: size)
+        let rect = frame(anchor: anchor, available: screen?.visibleFrame ?? NSRect(origin: .zero, size: size), size: size)
+        let pivot = CGPoint(x: min(max(anchor.minX - rect.minX, 0), rect.width),
+                            y: anchor.midY > rect.midY ? rect.height : 0)
+        return (rect, pivot)
     }
 }
 

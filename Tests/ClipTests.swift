@@ -18,6 +18,17 @@ enum ClipChecks {
                          charactersIgnoringModifiers: value, isARepeat: false, keyCode: UInt16(code))!
     }
 
+    static func descendants<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+        view.subviews.flatMap { child -> [T] in
+            if let found = child as? T { return [found] }
+            return descendants(type, in: child)
+        }
+    }
+
+    static func wait(_ interval: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(interval))
+    }
+
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -66,6 +77,17 @@ enum ClipChecks {
         check(picture.write(board, plain: false), "write image")
         let photo = Entry(Snapshot.read(board)!)!
         check(photo.data.image?.data == png && photo.thumbnail!.width <= 640, "original PNG preserved, reduced thumbnail")
+        check(photo.details == "800 × 320", "metadata uses original image dimensions")
+        let now = Date()
+        let old = Entry(Snapshot(text: "👋🏼"), copiedAt: now.addingTimeInterval(-482))!
+        check(old.age(at: now) == "8 min ago" && old.details == "1 character", "age and character count")
+        check(Entry(Snapshot(text: "https://maps.apple.com/trip"))?.details == "maps.apple.com", "link domain")
+        let imageCard = Card(entry: photo, width: 388)
+        let thumbnailHeight = imageCard.frame.height
+        imageCard.expand(true)
+        check(imageCard.frame.height > thumbnailHeight && imageCard.isExpanded, "enlarge image")
+        imageCard.expand(false)
+        check(imageCard.frame.height == thumbnailHeight, "restore thumbnail")
         history.insert(photo)
         history.insert(Entry(picture)!)
         check(history.entries.filter { $0.thumbnail != nil }.count == 1, "image deduplication")
@@ -134,9 +156,62 @@ enum ClipChecks {
         popup.sendEvent(event(3, "f"))
         popup.sendEvent(event(36, "\r"))
         check(output == "Platform 6, King’s Cross" && !plain, "keyboard search, backspace and return")
+        let reduced = Motion(milliseconds: 212, reduce: true)
+        let off = Motion(milliseconds: 0, reduce: false)
+        check(reduced.opening + reduced.closing + reduced.preview + reduced.highlight + reduced.search == 0,
+              "Reduce Motion turns off all transitions")
+        check(off.factor == 0 && Motion(milliseconds: 212, reduce: false).factor == 1, "motion preference")
+        // The line-length tests populated the private board after History started.
+        // Use a fresh session so opening the window does not import a fifth row.
+        let demo = History(board: board)
+        for entry in history.entries.reversed() { demo.insert(Entry(entry.data)!) }
+        let live = Popup(history: demo, motion: Motion(milliseconds: 212, reduce: false))
+        let root = live.contentView!
+        let focus = descendants(SelectionView.self, in: root).first!
+        let items = descendants(Card.self, in: root).sorted { $0.frame.minY < $1.frame.minY }
+        let edit = descendants(NSTextField.self, in: root).first { $0.isEditable }!
+        check(items.count == 4 && focus.frame == items[0].frame, "initial selection")
+        check(items.allSatisfy { focus.superview!.bounds.contains($0.frame) }, "row layout fits list")
+        live.show(for: nil)
+        check(root.subviews.first?.layer?.animation(forKey: "clip.presentation") != nil, "animated entry")
+        check(demo.entries.count == 4 && items[2].entry.thumbnail != nil, "known demo rows at opening")
+        live.sendEvent(event(125, ""))
+        live.sendEvent(event(125, ""))
+        wait(0.30)
+        check(items[2].selected && focus.frame == items[2].frame, "selection settles after interruption")
+        live.sendEvent(event(49, " "))
+        wait(0.42)
+        check(items[2].frame.height > thumbnailHeight && focus.frame == items[2].frame, "image and highlight grow together")
+        let expandedBitmap = root.bitmapImageRepForCachingDisplay(in: root.bounds)!
+        root.cacheDisplay(in: root.bounds, to: expandedBitmap)
+        try! expandedBitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: ".build/Expanded.png"))
+        live.sendEvent(event(126, ""))
+        live.sendEvent(event(126, ""))
+        live.sendEvent(event(49, " "))
+        wait(0.42)
+        check(!items[2].isExpanded && items[0].isExpanded && items[0].visibleLines == 5, "switch previews")
+        live.sendEvent(event(49, " "))
+        live.sendEvent(event(49, " "))
+        live.sendEvent(event(3, "f", .command))
+        check(!edit.isHidden && items[0].visibleLines == 4, "search interrupts expansion")
+        live.sendEvent(event(53, "\u{1b}"))
+        check(live.isVisible && edit.isHidden, "Escape leaves search")
+        live.sendEvent(event(35, "p"))
+        check(edit.stringValue == "p", "typing opens native query field")
+        live.sendEvent(event(53, "\u{1b}"))
+        live.onPick = { item, shift, _ in output = item.data.text; plain = shift }
+        live.sendEvent(event(125, ""))
+        live.sendEvent(event(36, "\r", .shift))
+        check(output == "https://maps.apple.com" && plain && !live.isVisible, "pick immediately releases real panel")
+        live.show(for: nil)
+        wait(0.25)
+        check(live.isVisible && !NSApp.windows.contains { $0 is ExitPanel && $0.isVisible }, "reopening cancels old exit")
+        live.dismiss()
+        wait(0.2)
+        check(!NSApp.windows.contains { $0 is ExitPanel && $0.isVisible }, "exit cleanup")
         let instant = History(board: board)
         check(instant.entries.isEmpty, "fresh session starts empty")
-        let panel = Popup(history: instant)
+        let panel = Popup(history: instant, motion: off)
         _ = sample.write(board, plain: false)
         let openStart = CFAbsoluteTimeGetCurrent()
         panel.show(for: nil)

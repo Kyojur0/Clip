@@ -1,19 +1,33 @@
 import AppKit
 
-final class Popup: NSPanel {
-    static let size = NSSize(width: 352, height: 416)
+final class Popup: NSPanel, NSTextFieldDelegate {
+    static let size = NSSize(width: 408, height: 428)
     private let history: History
     private let shell = NSVisualEffectView()
     private let body = FlippedView()
     private let list = FlippedView()
     private let scroll = NSScrollView()
     private let heading = NSTextField(labelWithString: "Clipboard")
+    private let count = NSTextField(labelWithString: "0")
+    private let find = NSButton(image: NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Search")!,
+                                target: nil, action: nil)
+    private let search = NSTextField()
     private let clear = NSButton(title: "Clear all", target: nil, action: nil)
     private let empty = NSTextField(labelWithString: "")
+    private let details = NSTextField(labelWithString: "")
+    private let age = NSTextField(labelWithString: "")
+    private let separator = NSBox()
+    private let hints = ["↑↓  Navigate", "↵  Paste", "⇧↵  Plain text"].map { NSTextField(labelWithString: $0) }
+    private let marker = SelectionView()
+    private let glide = LayoutMotion()
+    private let exitPanel = ExitPanel()
+    private var pivot = CGPoint.zero
+    private let fixedMotion: Motion?
+    private var motion: Motion
+    private var ageTimer: Timer?
     private var cache = [ObjectIdentifier: Card]()
     private var cards = [Card]()
     private var index = 0
-    private var query = ""
     private var pending: Timer?
     private var hovered: Card?
     private var expanded: Card?
@@ -21,12 +35,17 @@ final class Popup: NSPanel {
     private var outside: Any?
     private var isDismissing = false
     private var destination: NSRunningApplication?
+    private var current: Card? { cards.indices.contains(index) ? cards[index] : nil }
+    private var searching: Bool { !search.isHidden }
+    private var showHints: Bool { !UserDefaults.standard.bool(forKey: "hideHints") }
     var onPick: ((Entry, Bool, NSRunningApplication?) -> Void)?
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    init(history: History) {
+    init(history: History, motion: Motion? = nil) {
         self.history = history
+        fixedMotion = motion
+        self.motion = motion ?? .current
         super.init(contentRect: NSRect(origin: .zero, size: Self.size),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isReleasedWhenClosed = false
@@ -40,30 +59,66 @@ final class Popup: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         acceptsMouseMovedEvents = true
         isMovable = false
+        let root = NSView(frame: NSRect(origin: .zero, size: Self.size))
+        root.wantsLayer = true
+        contentView = root
+        shell.frame = root.bounds
+        shell.autoresizingMask = [.width, .height]
         shell.material = .popover
         shell.blendingMode = .behindWindow
         shell.state = .active
         shell.wantsLayer = true
-        shell.layer?.cornerRadius = 18
+        shell.layer?.cornerRadius = 17
         shell.layer?.cornerCurve = .continuous
         shell.layer?.masksToBounds = true
-        shell.layer?.borderWidth = 1
-        shell.layer?.borderColor = NSColor.white.withAlphaComponent(0.17).cgColor
-        contentView = shell
+        root.addSubview(shell)
         body.frame = shell.bounds
         body.autoresizingMask = [.width, .height]
         body.wantsLayer = true
+        body.layer?.cornerRadius = 17
+        body.layer?.cornerCurve = .continuous
+        body.layer?.borderWidth = 1
         shell.addSubview(body)
-        heading.font = .systemFont(ofSize: 20, weight: .semibold)
-        heading.lineBreakMode = .byTruncatingHead
-        heading.maximumNumberOfLines = 1
-        body.addSubview(heading)
-        clear.isBordered = false
-        clear.font = .systemFont(ofSize: 13, weight: .medium)
-        clear.contentTintColor = .labelColor
-        clear.target = self
+
+        heading.font = .systemFont(ofSize: 17, weight: .semibold)
+        count.alignment = .center
+        count.wantsLayer = true
+        count.layer?.cornerRadius = 6
+        for label in [count, details, age] + hints {
+            label.font = .systemFont(ofSize: 12)
+            label.textColor = .secondaryLabelColor
+            label.maximumNumberOfLines = 1
+            label.lineBreakMode = .byTruncatingTail
+            label.wantsLayer = true
+            body.addSubview(label)
+        }
+        age.alignment = .right
+        separator.boxType = .separator
+        hints[1].alignment = .center
+        hints[2].alignment = .right
+        search.isHidden = true
+        search.wantsLayer = true
+        search.bezelStyle = .roundedBezel
+        search.focusRingType = .none
+        search.font = .systemFont(ofSize: 15)
+        search.placeholderString = "Search clipboard"
+        search.delegate = self
+        search.maximumNumberOfLines = 1
+        search.isAutomaticTextCompletionEnabled = false
+        search.setAccessibilityLabel("Search clipboard")
+        find.action = #selector(beginSearch)
+        find.toolTip = "Search (⌘F)"
         clear.action = #selector(clearAll)
-        body.addSubview(clear)
+        clear.font = .systemFont(ofSize: 13)
+        for button in [find, clear] {
+            button.isBordered = false
+            button.contentTintColor = .secondaryLabelColor
+            button.target = self
+            body.addSubview(button)
+        }
+        body.addSubview(heading)
+        body.addSubview(separator)
+        body.addSubview(search)
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
         scroll.hasHorizontalScroller = false
@@ -71,6 +126,7 @@ final class Popup: NSPanel {
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
         scroll.automaticallyAdjustsContentInsets = false
+        list.addSubview(marker)
         scroll.documentView = list
         body.addSubview(scroll)
         empty.alignment = .center
@@ -83,7 +139,6 @@ final class Popup: NSPanel {
         ], owner: self, userInfo: nil))
         history.changed = { [weak self] in self?.refresh() }
         updateStyle()
-        layoutPanel()
         refresh()
     }
 
@@ -94,24 +149,46 @@ final class Popup: NSPanel {
         default: appearance = NSAppearance(named: .darkAqua)
         }
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let tone = dark ? NSColor.white : .black
         body.layer?.backgroundColor = (dark
-            ? NSColor(srgbRed: 0.09, green: 0.1, blue: 0.13, alpha: 0.76)
-            : NSColor(srgbRed: 0.91, green: 0.93, blue: 0.96, alpha: 0.74)).cgColor
-        cards.forEach { $0.needsDisplay = true }
+            ? NSColor(srgbRed: 0.098, green: 0.098, blue: 0.11, alpha: 0.94)
+            : NSColor(srgbRed: 0.975, green: 0.975, blue: 0.99, alpha: 0.92)).cgColor
+        body.layer?.borderColor = tone.withAlphaComponent(0.16).cgColor
+        let muted = dark ? NSColor(srgbRed: 0.70, green: 0.71, blue: 0.76, alpha: 1)
+                         : NSColor(srgbRed: 0.33, green: 0.34, blue: 0.38, alpha: 1)
+        for label in [count, details, age, empty] + hints { label.textColor = muted }
+        find.contentTintColor = muted
+        clear.contentTintColor = muted
+        count.layer?.backgroundColor = tone.withAlphaComponent(0.07).cgColor
+        marker.needsDisplay = true
+        layoutPanel()
+        cards.forEach { $0.updateColors() }
+        arrange()
     }
 
     private func layoutPanel() {
         let w = body.bounds.width, h = body.bounds.height
-        heading.frame = NSRect(x: 18, y: 14, width: w - 100, height: 28)
-        clear.frame = NSRect(x: w - 80, y: 14, width: 68, height: 27)
-        scroll.frame = NSRect(x: 0, y: 54, width: w, height: max(1, h - 66))
-        empty.frame = NSRect(x: 12, y: h/2 - 4, width: w - 24, height: 46)
+        heading.frame = NSRect(x: 19, y: 14, width: 87, height: 24)
+        count.frame = NSRect(x: 111, y: 16, width: 34, height: 18)
+        find.frame = NSRect(x: 149, y: 10, width: 30, height: 30)
+        clear.frame = NSRect(x: w - 81, y: 11, width: 69, height: 28)
+        search.frame = NSRect(x: 17, y: 10, width: max(10, w - 103), height: 30)
+        let footerY = h - (showHints ? 69 : 37)
+        details.frame = NSRect(x: 19, y: footerY + 6, width: w - 138, height: 19)
+        age.frame = NSRect(x: w - 116, y: footerY + 6, width: 96, height: 19)
+        separator.isHidden = !showHints
+        separator.frame = NSRect(x: 19, y: h - 39, width: w - 38, height: 1)
+        let third = (w - 38) / 3
+        for (i, hint) in hints.enumerated() {
+            hint.isHidden = !showHints
+            hint.frame = NSRect(x: 19 + CGFloat(i) * third, y: h - 29, width: third, height: 18)
+        }
+        scroll.frame = NSRect(x: 0, y: 54, width: w, height: max(1, footerY - 54))
+        empty.frame = NSRect(x: 12, y: h/2 - 22, width: w - 24, height: 46)
     }
 
     private func refresh() {
-        collapse()
-        pressed = nil
-        let width = max(80, body.bounds.width - 26)
+        let width = max(80, body.bounds.width - 20)
         var updated = [ObjectIdentifier: Card]()
         for entry in history.entries {
             let id = ObjectIdentifier(entry)
@@ -126,75 +203,100 @@ final class Popup: NSPanel {
     }
 
     private func filter() {
-        collapse()
+        pending?.invalidate()
+        pending = nil
         pressed = nil
-        let matches = history.search(query)
+        expanded = nil
+        hovered = nil
+        glide.stop()
+        cards.forEach { $0.settle() }
+        let matches = history.search(search.stringValue)
         cards = matches.compactMap { cache[ObjectIdentifier($0)] }
         let shown = Set(cards.map { ObjectIdentifier($0) })
-        for view in list.subviews where !shown.contains(ObjectIdentifier(view)) { view.removeFromSuperview() }
+        for view in list.subviews where view !== marker && !shown.contains(ObjectIdentifier(view)) {
+            view.removeFromSuperview()
+        }
         index = 0
         for (i, card) in cards.enumerated() {
             if card.superview == nil { list.addSubview(card) }
             card.selected = i == 0
         }
         empty.isHidden = !cards.isEmpty
-        empty.stringValue = query.isEmpty ? "Nothing copied yet\nCopy text or an image to get started." : "No matches"
-        clear.isHidden = history.entries.isEmpty || !query.isEmpty
-        heading.stringValue = query.isEmpty ? "Clipboard" : "Search  “" + query + "”"
-        heading.font = .systemFont(ofSize: query.isEmpty ? 20 : 15, weight: .semibold)
-        heading.setFrameSize(NSSize(width: body.bounds.width - (query.isEmpty ? 100 : 36), height: 28))
+        empty.stringValue = searching ? "No matches" : "Nothing copied yet\nCopy text or an image to get started."
+        count.stringValue = String(history.entries.count)
+        clear.isHidden = !searching && history.entries.isEmpty
+        clear.title = searching ? "Cancel" : "Clear all"
+        for view: NSView in [heading, count, find] { view.isHidden = searching }
         arrange()
         scroll.contentView.scroll(to: .zero)
         scroll.reflectScrolledClipView(scroll.contentView)
+        updateDetails()
     }
 
     private func arrange() {
         var y: CGFloat = 0
         for card in cards {
-            card.setFrameOrigin(NSPoint(x: 13, y: y))
-            y += card.frame.height + 8
+            if card.frame.minY != y || card.frame.minX != 10 { card.setFrameOrigin(NSPoint(x: 10, y: y)) }
+            y += card.frame.height + 4
         }
-        list.setFrameSize(NSSize(width: scroll.contentSize.width, height: max(scroll.contentSize.height, y - 8)))
+        list.setFrameSize(NSSize(width: scroll.contentSize.width, height: max(scroll.contentSize.height, y - 4)))
+        marker.isHidden = cards.isEmpty
+        if !glide.active, let current { marker.frame = current.frame; marker.needsDisplay = true }
+    }
+
+    private func updateDetails(animated: Bool = false) {
+        details.stringValue = current?.entry.details ?? ""
+        age.stringValue = current?.entry.age() ?? ""
+        if animated {
+            motion.reveal(details)
+            motion.reveal(age)
+        }
     }
 
     func show(for target: NSRunningApplication?) {
+        if isVisible { return }
+        exitPanel.finish()
         destination = target
+        motion = fixedMotion ?? .current
         history.capture()
-        let rect = Placement.popup(size: Self.size, target: target)
-        if rect.size != frame.size {
-            setFrame(rect, display: false)
+        let position = Placement.popup(size: Self.size, target: target)
+        pivot = position.pivot
+        let resized = position.rect.size != frame.size
+        if resized {
+            setFrame(position.rect, display: false)
             layoutPanel()
             refresh()
         } else {
-            setFrameOrigin(rect.origin)
+            setFrameOrigin(position.rect.origin)
         }
-        updateStyle()
-        let duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 :
-            Double(UserDefaults.standard.integer(forKey: "duration")) / 1000
-        alphaValue = duration > 0 ? 0 : 1
+        if appearance == nil { updateStyle() }
+        updateDetails()
+        motion.present(shell, at: pivot)
         makeKeyAndOrderFront(nil)
-        if duration > 0 {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = duration
-                animator().alphaValue = 1
-            }
-        }
+        let timer = Timer(timeInterval: 15, repeats: true) { [weak self] _ in self?.updateDetails() }
+        ageTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
         outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) {
             [weak self] _ in self?.dismiss()
         }
     }
 
     func dismiss() {
+        guard !isDismissing else { return }
+        isDismissing = true
         if let outside { NSEvent.removeMonitor(outside) }
         outside = nil
+        ageTimer?.invalidate()
+        ageTimer = nil
         destination = nil
         pressed = nil
-        guard isVisible, !isDismissing else { return }
-        isDismissing = true
-        orderOut(nil)
+        if isVisible {
+            if motion.closing > 0 { exitPanel.play(body, pivot: pivot, motion: motion) }
+            orderOut(nil)
+        }
+        shell.layer?.removeAnimation(forKey: "clip.presentation")
+        closeSearch()
         isDismissing = false
-        query = ""
-        filter()
     }
 
     override func resignKey() {
@@ -202,7 +304,29 @@ final class Popup: NSPanel {
         if isVisible { dismiss() }
     }
 
+    @objc private func beginSearch() {
+        guard !searching else { return }
+        search.isHidden = false
+        filter()
+        makeFirstResponder(search)
+        motion.reveal(search, searchField: true)
+    }
+
+    private func closeSearch() {
+        if searching {
+            makeFirstResponder(nil)
+            search.isHidden = true
+            search.stringValue = ""
+        }
+        filter()
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        if searching { filter() }
+    }
+
     @objc private func clearAll() {
+        if searching { closeSearch(); return }
         history.clear()
         dismiss()
     }
@@ -215,10 +339,23 @@ final class Popup: NSPanel {
 
     private func select(_ i: Int, reveal: Bool) {
         guard cards.indices.contains(i) else { return }
-        cards[index].selected = false
-        index = i
-        cards[i].selected = true
-        if reveal { list.scrollToVisible(cards[i].frame) }
+        let card = cards[i]
+        if i != index {
+            current?.selected = false
+            index = i
+            card.selected = true
+            let start = marker.frame
+            glide.run(in: list, for: motion.highlight) { [weak self, weak card] t in
+                guard let self, let card else { return }
+                let end = card.frame
+                self.marker.frame = NSRect(x: end.minX, y: start.minY + (end.minY - start.minY) * t,
+                    width: end.width, height: start.height + (end.height - start.height) * t)
+                self.marker.needsDisplay = true
+            }
+            card.showReturnKey(motion)
+            updateDetails(animated: isVisible)
+        }
+        if reveal { list.scrollToVisible(card.frame) }
     }
 
     private func collapse() {
@@ -227,17 +364,18 @@ final class Popup: NSPanel {
         hovered = nil
         if let card = expanded {
             expanded = nil
-            card.expand(false)
-            arrange()
+            card.expand(false, duration: motion.preview) { [weak self] in self?.arrange() }
         }
     }
 
     private func expand(_ card: Card, reveal: Bool) {
         guard card.canExpand else { return }
-        card.expand(true)
         expanded = card
-        arrange()
-        if reveal { list.scrollToVisible(card.frame) }
+        card.expand(true, duration: motion.preview) { [weak self, weak card] in
+            guard let self, let card else { return }
+            self.arrange()
+            if reveal { self.list.scrollToVisible(card.frame) }
+        }
     }
 
     private func card(at location: NSPoint) -> Card? {
@@ -272,11 +410,11 @@ final class Popup: NSPanel {
             mouseMoved(with: event)
             return
         case .keyDown:
-            handleKey(event)
-            return
+            if handleKey(event) { return }
         case .leftMouseDown:
             if let card = card(at: event.locationInWindow),
                !(contentView?.hitTest(event.locationInWindow) is NSScroller) {
+                pending?.invalidate()
                 pressed = card
                 return
             }
@@ -297,41 +435,54 @@ final class Popup: NSPanel {
         super.sendEvent(event)
     }
 
-    private func handleKey(_ event: NSEvent) {
+    // Consume navigation and paste in the panel, but let AppKit edit a live query.
+    private func handleKey(_ event: NSEvent) -> Bool {
         if event.modifierFlags.contains(.command) {
-            if event.charactersIgnoringModifiers == "q" { NSApp.terminate(nil) }
-            return
+            switch event.charactersIgnoringModifiers {
+            case "q": NSApp.terminate(nil)
+            case "f": beginSearch()
+            default: return !searching
+            }
+            return true
         }
         let shift = event.modifierFlags.contains(.shift)
         switch event.keyCode {
-        case 53: dismiss()
+        case 53:
+            if searching { closeSearch() } else { dismiss() }
         case 36, 76:
-            if cards.indices.contains(index) { pick(cards[index], plain: shift) }
+            if let current { pick(current, plain: shift) }
         case 125, 126:
             collapse()
             select(index + (event.keyCode == 125 ? 1 : -1), reveal: true)
         case 121, 116:
             expanded?.scrollText(down: event.keyCode == 121)
-        case 49 where query.isEmpty:
-            guard cards.indices.contains(index) else { return }
+        case 49 where !searching:
+            guard let card = current else { return true }
             let wasExpanded = expanded != nil
             collapse()
-            if !wasExpanded { expand(cards[index], reveal: true) }
+            if !wasExpanded { expand(card, reveal: true) }
         case 51, 117:
-            if !query.isEmpty {
-                query.removeLast()
-                filter()
-            } else if cards.indices.contains(index), !event.isARepeat {
+            if searching {
+                if search.currentEditor() != nil { return false }
+                if !search.stringValue.isEmpty {
+                    search.stringValue.removeLast()
+                    filter()
+                }
+            } else if let current, !event.isARepeat {
                 let old = index
-                history.remove(cards[index].entry)
+                history.remove(current.entry)
                 select(min(old, cards.count - 1), reveal: true)
             }
         default:
+            if searching && search.currentEditor() != nil { return false }
             guard !event.modifierFlags.contains(.control), let string = event.characters,
                   string.rangeOfCharacter(from: .controlCharacters) == nil,
-                  !event.modifierFlags.contains(.function) else { return }
-            query += string
+                  !event.modifierFlags.contains(.function) else { return true }
+            if !searching { beginSearch() }
+            search.stringValue += string
+            search.currentEditor()?.selectedRange = NSRange(location: search.stringValue.utf16.count, length: 0)
             filter()
         }
+        return true
     }
 }
