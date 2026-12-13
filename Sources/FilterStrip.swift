@@ -4,12 +4,19 @@ import AppKit
 final class FilterStrip: FlippedView {
     private let scopes = ClipFilter.allCases
     private var buttons = [NSButton]()
+    private let pill = NSView()
+    private let glide = LayoutMotion()
+    var motion = Motion.current
     private(set) var selection: ClipFilter = .all
     var onChange: (() -> Void)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
+        pill.wantsLayer = true
+        pill.layer?.cornerRadius = 7
+        pill.setAccessibilityElement(false)
+        addSubview(pill)
         for (index, scope) in scopes.enumerated() {
             let button = NSButton(title: scope.rawValue, target: self, action: #selector(pick(_:)))
             button.tag = index
@@ -34,6 +41,17 @@ final class FilterStrip: FlippedView {
             button.frame = NSRect(x: x, y: 0, width: w, height: 32)
             x += w + 6
         }
+        if !glide.active { positionPill(animated: false) }
+    }
+
+    private func positionPill(animated: Bool) {
+        guard let index = scopes.firstIndex(of: selection) else { return }
+        let start = pill.frame
+        let end = buttons[index].frame
+        glide.run(in: self, for: animated ? motion.highlight : 0) { [weak self] t in
+            self?.pill.frame = NSRect(x: start.minX + (end.minX - start.minX) * t, y: end.minY,
+                                      width: start.width + (end.width - start.width) * t, height: end.height)
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -45,9 +63,9 @@ final class FilterStrip: FlippedView {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let accent = Card.accent(dark)
         let regular = dark ? NSColor(white: 0.77, alpha: 1) : NSColor(white: 0.26, alpha: 1)
+        pill.layer?.backgroundColor = accent.withAlphaComponent(0.14).cgColor
         for (scope, button) in zip(scopes, buttons) {
             let active = selection == scope
-            button.layer?.backgroundColor = active ? accent.withAlphaComponent(0.14).cgColor : nil
             let style = NSMutableParagraphStyle()
             style.alignment = .center
             button.attributedTitle = NSAttributedString(string: scope.rawValue, attributes: [
@@ -63,11 +81,13 @@ final class FilterStrip: FlippedView {
         guard selection != .all else { return }
         selection = .all
         updateColors()
+        positionPill(animated: true)
     }
 
     @objc private func pick(_ sender: NSButton) {
         selection = scopes[sender.tag]
         updateColors()
+        positionPill(animated: true)
         onChange?()
     }
 }

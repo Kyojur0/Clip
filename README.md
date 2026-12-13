@@ -30,7 +30,9 @@ The first nine results are numbered in their filtered order. Type ordinary digit
 
 ## Appearance and motion
 
-**Compact** is the default. It shows single-line excerpts and image thumbnails. Choose **Settings → Row size → Comfortable** for four-line previews and larger thumbnails. Both modes support the same hover expansion, scrolling and full-content paste. The popup shrinks for shorter lists and keeps the edge beside the cursor anchored as you filter.
+**Compact** is the default. It shows single-line excerpts and image thumbnails. Choose **Settings → Row size → Comfortable** for four-line previews and larger thumbnails. Both modes support the same hover expansion, scrolling and full-content paste. The popup stays at **472 × 530 points** across filters, searches and hover previews. Only the list scrolls. On smaller screens the window fits within the available desktop.
+
+Empty history, empty categories and searches with no results each have their own illustration and message. **Clear all** leaves the popup open so you can see that the history is empty.
 
 The popup shows the item count and a single moving selection highlight. The bottom row shows a character count, link domain or original image dimensions, along with the time since you copied the item. You can hide the keyboard hints in Settings.
 

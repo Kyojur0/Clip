@@ -131,18 +131,6 @@ enum Placement {
         return NSRect(x: floor(x), y: floor(y), width: width, height: height)
     }
 
-    /// Choose a side with room for search and an expanded preview even when the
-    /// initial list is very short. Shrink toward the cursor before displaying.
-    static func fittedFrame(anchor: NSRect, available: NSRect, size: NSSize) -> NSRect {
-        let reserve = NSSize(width: size.width, height: max(400, size.height))
-        var rect = frame(anchor: anchor, available: available, size: reserve)
-        if size.height < rect.height {
-            if anchor.midY >= rect.midY { rect.origin.y += rect.height - size.height }
-            rect.size.height = size.height
-        }
-        return rect
-    }
-
     static func popup(size: NSSize, target: NSRunningApplication?) -> (rect: NSRect, pivot: CGPoint) {
         let mouse = NSEvent.mouseLocation
         let screens = NSScreen.screens
@@ -153,7 +141,7 @@ enum Placement {
             anchor = caret
         }
         let screen = screens.first { $0.frame.contains(NSPoint(x: anchor.minX, y: anchor.midY)) } ?? NSScreen.main
-        let rect = fittedFrame(anchor: anchor, available: screen?.visibleFrame ?? NSRect(origin: .zero, size: size), size: size)
+        let rect = frame(anchor: anchor, available: screen?.visibleFrame ?? NSRect(origin: .zero, size: size), size: size)
         let pivot = CGPoint(x: min(max(anchor.minX - rect.minX, 0), rect.width),
                             y: anchor.midY > rect.midY ? rect.height : 0)
         return (rect, pivot)

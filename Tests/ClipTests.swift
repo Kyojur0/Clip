@@ -29,6 +29,13 @@ enum ClipChecks {
         RunLoop.current.run(until: Date().addingTimeInterval(interval))
     }
 
+    static func render(_ view: NSView, as name: String) {
+        view.layoutSubtreeIfNeeded()
+        let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: ".build/\(name).png"))
+    }
+
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -102,13 +109,14 @@ enum ClipChecks {
                 check(desktop.contains(frame), "edge placement on secondary monitor")
             }
         }
-        let shortSize = NSSize(width: 408, height: 167)
+        let fixedSize = NSSize(width: 472, height: 530)
+        check(Popup.size == fixedSize, "fixed panel size")
         let nearBottom = NSRect(x: desktop.midX, y: desktop.minY + 184, width: 1, height: 18)
-        let shortFrame = Placement.fittedFrame(anchor: nearBottom, available: desktop, size: shortSize)
-        check(shortFrame.size == shortSize && shortFrame.minY > nearBottom.maxY, "room to search near bottom edge")
+        let shortFrame = Placement.frame(anchor: nearBottom, available: desktop, size: fixedSize)
+        check(shortFrame.size == fixedSize && shortFrame.minY > nearBottom.maxY, "room to search near bottom edge")
         let nearTop = NSRect(x: desktop.midX, y: desktop.maxY - 43, width: 1, height: 18)
-        let topFrame = Placement.fittedFrame(anchor: nearTop, available: desktop, size: shortSize)
-        check(topFrame.maxY == nearTop.minY - 7 && desktop.contains(topFrame), "short popup remains anchored below caret")
+        let topFrame = Placement.frame(anchor: nearTop, available: desktop, size: fixedSize)
+        check(topFrame.maxY == nearTop.minY - 7 && desktop.contains(topFrame), "fixed popup remains anchored below caret")
         check(Shortcut(event: event(kVK_ANSI_V, "v", .command)) == nil, "keep standard paste")
         check(Shortcut(event: event(kVK_ANSI_V, "v", .option)) == .standard, "default shortcut")
         check(Shortcut(event: event(kVK_ANSI_B, "b", [.control, .shift]))?.name == "⌃⇧B", "custom shortcut")
@@ -256,7 +264,7 @@ enum ClipChecks {
         compactPanel.onPick = { chosen, _, _ in received = chosen }
         compactPanel.show(for: nil)
         check(!strip.isHidden && scopes.count == 4, "all filters visible on open")
-        check(compactPanel.frame.height < Popup.size.height, "short list avoids empty space")
+        check(compactPanel.frame.size == fixedSize, "short list keeps fixed size")
         check(visibleRows().compactMap(\.shortcut) == [1, 2, 3, 4, 5], "badges visible without pressing Command")
         check(compactPanel.frame.width == 472, "wider popup")
         check(visibleRows().allSatisfy { $0.frame.height >= 52 }, "roomier rows")
@@ -269,7 +277,8 @@ enum ClipChecks {
         let fullFrame = compactPanel.frame
         scopes[2].performClick(nil)
         let filteredFrame = compactPanel.frame
-        check(filteredFrame.height < fullFrame.height && (filteredFrame.maxY == fullFrame.maxY || filteredFrame.minY == fullFrame.minY), "filtered popup keeps its anchored edge")
+        render(view, as: "Links")
+        check(filteredFrame == fullFrame, "filtering leaves window frame unchanged")
         check(strip.selection == .links && visibleRows().allSatisfy { $0.entry.isLink }, "native link filter")
         check(visibleRows().compactMap(\.shortcut) == [1, 2], "numbering follows filtered order")
         compactPanel.sendEvent(event(kVK_ANSI_1, "!", [.command, .shift]))
@@ -300,6 +309,7 @@ enum ClipChecks {
         let hover = Popup(history: hoverHistory, motion: Motion(milliseconds: 212, reduce: false), compact: true,
                           pointerLocation: { _ in cursor })
         hover.show(for: nil)
+        let beforeHover = hover.frame
         let hoverRows = descendants(Card.self, in: hover.contentView!).sorted { $0.frame.minY < $1.frame.minY }
         func move(to card: Card) {
             cursor = card.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), to: nil)
@@ -320,6 +330,7 @@ enum ClipChecks {
         move(to: textRow)
         wait(0.32)
         check(textRow.isExpanded, "text starts expanding after 250 ms")
+        check(hover.frame == beforeHover, "text expansion keeps the window anchored")
         move(to: hoverRows[1])
         wait(0.36)
         check(!textRow.isExpanded && textRow.frame.height == 52, "smooth interruption returns to original size")
@@ -331,6 +342,7 @@ enum ClipChecks {
         check(pictureRow.isExpanded, "image starts expanding after 250 ms")
         wait(0.35)
         check(pictureRow.frame.height > smallHeight, "image expanded with animation")
+        check(hover.frame == beforeHover, "image expansion keeps the window anchored")
         move(to: textRow)
         hover.dismiss()
         wait(0.33)
@@ -341,6 +353,52 @@ enum ClipChecks {
         check(visibleRows().compactMap(\.shortcut) == Array(1...9), "limit to nine shortcuts")
         compactPanel.sendEvent(event(kVK_ANSI_9, "9", .command))
         check(received?.data.text == "Number 4", "ninth result")
+
+        compactPanel.show(for: nil)
+        let windowFrame = compactPanel.frame
+        let footer = descendants(NSBox.self, in: view).first!
+        let footerFrame = footer.frame
+        let barFrame = strip.frame
+        let listScroll = descendants(NSScrollView.self, in: view).first!
+        let emptyView = descendants(EmptyStateView.self, in: view).first!
+        let notice = descendants(NSTextField.self, in: view).first { $0.stringValue == "History clears when you quit Clip" }!
+        check(windowFrame.size == fixedSize && listScroll.documentView!.frame.height > listScroll.contentSize.height,
+              "long histories overflow internally")
+        for _ in 0..<11 { compactPanel.sendEvent(event(125, "")) }
+        check(listScroll.documentVisibleRect.minY > 0 && compactPanel.frame == windowFrame, "arrow navigation scrolls within the window")
+        check(footer.frame == footerFrame && strip.frame == barFrame, "header and footer stay anchored")
+        scopes[3].performClick(nil)
+        check(visibleRows().count == 1 && compactPanel.frame == windowFrame, "one image leaves the frame unchanged")
+        check(listScroll.documentVisibleRect.minY == 0, "changing filter rewinds the list")
+        scopes[0].performClick(nil)
+        let clear = descendants(NSButton.self, in: view).first { $0.title == "Clear all" }!
+        clear.performClick(nil)
+        check(compactPanel.isVisible && clips.entries.isEmpty, "clearing keeps the illustrated popup open")
+        check(!emptyView.isHidden && emptyView.state == .history && listScroll.isHidden, "history empty state")
+        check(!notice.isHidden && footer.frame == footerFrame, "retention notice replaces hints in place")
+        check(notice.frame.width >= notice.intrinsicContentSize.width, "full empty footer is visible")
+        render(view, as: "Empty")
+        for (i, state) in [EmptyState.history, .text, .links, .images].enumerated() {
+            scopes[i].performClick(nil)
+            check(emptyView.state == state && !emptyView.isHidden, "empty state \(state.title)")
+            check(compactPanel.frame == windowFrame && strip.frame == barFrame && footer.frame == footerFrame,
+                  "stable frame for \(state.title)")
+        }
+        render(view, as: "NoImages")
+        scopes[0].performClick(nil)
+        store("A new copy")
+        check(emptyView.isHidden && !listScroll.isHidden && notice.isHidden, "new copy replaces illustration")
+        check(visibleRows().first?.shortcut == 1 && compactPanel.frame == windowFrame, "first new item fits without resize")
+        compactPanel.sendEvent(event(kVK_ANSI_Z, "z"))
+        check(emptyView.state == .noMatches && !emptyView.isHidden, "empty search has its own state")
+        check(compactPanel.frame == windowFrame, "search does not resize the window")
+        render(view, as: "NoResults")
+        compactPanel.sendEvent(event(53, "\u{1b}"))
+        check(emptyView.isHidden && visibleRows().count == 1, "escape restores history")
+        compactPanel.sendEvent(event(51, "\u{7f}"))
+        check(!emptyView.isHidden && emptyView.state == .history && compactPanel.frame == windowFrame,
+              "removing the last item returns to illustrated history")
+        compactPanel.dismiss()
 
         let instant = History(board: board)
         check(instant.entries.isEmpty, "fresh session starts empty")
