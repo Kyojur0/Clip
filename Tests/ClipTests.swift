@@ -221,7 +221,7 @@ enum ClipChecks {
         compactText.expand(true)
         check(compactText.visibleLines == 10 && compactText.scrollable, "compact preview retains scrollable text")
         compactText.expand(false)
-        check(compactText.frame.height == 39 && !compactText.scrollable, "compact preview returns to one row")
+        check(compactText.frame.height == 52 && !compactText.scrollable, "compact preview returns to one row")
         let compactPhoto = Card(entry: photo, width: 388, compact: true)
         check(compactPhoto.frame.height < thumbnailHeight, "compact thumbnail size")
         compactPhoto.expand(true)
@@ -255,12 +255,12 @@ enum ClipChecks {
         var received: Entry?
         compactPanel.onPick = { chosen, _, _ in received = chosen }
         compactPanel.show(for: nil)
-        check(strip.isHidden && scopes.count == 4, "filter strip only appears in search")
+        check(!strip.isHidden && scopes.count == 4, "all filters visible on open")
         check(compactPanel.frame.height < Popup.size.height, "short list avoids empty space")
-        check(visibleRows().allSatisfy { $0.shortcut == nil }, "no shortcut badges by default")
-        compactPanel.sendEvent(event(3, "f", .command))
-        modifier(.command)
-        check(!strip.isHidden && strip.selection == .all, "search reveals filter strip")
+        check(visibleRows().compactMap(\.shortcut) == [1, 2, 3, 4, 5], "badges visible without pressing Command")
+        check(compactPanel.frame.width == 472, "wider popup")
+        check(visibleRows().allSatisfy { $0.frame.height >= 52 }, "roomier rows")
+        check(!strip.isHidden && strip.selection == .all, "default filter")
         check(visibleRows().compactMap(\.shortcut) == [1, 2, 3, 4, 5], "show command shortcuts")
         view.layoutSubtreeIfNeeded()
         let compactBitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
@@ -279,7 +279,11 @@ enum ClipChecks {
         compactPanel.sendEvent(event(kVK_ANSI_2, "2", .command))
         check(received?.data.text == "https://www.nationalrail.co.uk" && !compactPanel.isVisible, "filtered number selects matching entry")
         compactPanel.show(for: nil)
-        check(strip.selection == .all && strip.isHidden, "reset filters after paste")
+        check(strip.selection == .all && !strip.isHidden, "reset filters after paste")
+        scopes[2].performClick(nil)
+        check(visibleRows().count == 2, "filter without opening search")
+        compactPanel.sendEvent(event(53, "\u{1b}"))
+        check(compactPanel.isVisible && strip.selection == .all && visibleRows().count == 5, "escape resets the filter")
         compactPanel.sendEvent(event(kVK_ANSI_6, "6"))
         check(visibleRows().count == 1 && visibleRows().first?.entry.data.text == "Platform 6, King’s Cross",
               "ordinary digit searches rather than pasting")
@@ -287,9 +291,50 @@ enum ClipChecks {
         check(visibleRows().count == 1 && visibleRows().first?.entry.thumbnail != nil, "images accessible after text search")
         modifier(.command)
         modifier([])
-        check(visibleRows().first?.shortcut == nil, "release command hides badges")
+        check(visibleRows().first?.shortcut == 1, "releasing command keeps badges")
         compactPanel.sendEvent(event(kVK_ANSI_1, "1", .command))
         check(received?.data.image?.data == png, "quick paste uses full image")
+        var cursor = NSPoint.zero
+        let hoverHistory = History(board: board)
+        for entry in clips.entries.reversed() { hoverHistory.insert(Entry(entry.data)!) }
+        let hover = Popup(history: hoverHistory, motion: Motion(milliseconds: 212, reduce: false), compact: true,
+                          pointerLocation: { _ in cursor })
+        hover.show(for: nil)
+        let hoverRows = descendants(Card.self, in: hover.contentView!).sorted { $0.frame.minY < $1.frame.minY }
+        func move(to card: Card) {
+            cursor = card.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), to: nil)
+            let event = NSEvent.mouseEvent(with: .mouseMoved, location: cursor, modifierFlags: [],
+                                           timestamp: ProcessInfo.processInfo.systemUptime,
+                                           windowNumber: hover.windowNumber, context: nil, eventNumber: 0,
+                                           clickCount: 0, pressure: 0)!
+            hover.sendEvent(event)
+        }
+        check(Popup.hoverDelay == 0.250, "quarter-second delay")
+        let textRow = hoverRows[0], pictureRow = hoverRows[2]
+        move(to: textRow)
+        wait(0.13)
+        check(!textRow.isExpanded, "text stays collapsed before delay")
+        move(to: hoverRows[1])
+        wait(0.18)
+        check(!textRow.isExpanded, "moving away cancels the old timer")
+        move(to: textRow)
+        wait(0.32)
+        check(textRow.isExpanded, "text starts expanding after 250 ms")
+        move(to: hoverRows[1])
+        wait(0.36)
+        check(!textRow.isExpanded && textRow.frame.height == 52, "smooth interruption returns to original size")
+        let smallHeight = pictureRow.frame.height
+        move(to: pictureRow)
+        wait(0.14)
+        check(!pictureRow.isExpanded, "picture does not expand too early")
+        wait(0.18)
+        check(pictureRow.isExpanded, "image starts expanding after 250 ms")
+        wait(0.35)
+        check(pictureRow.frame.height > smallHeight, "image expanded with animation")
+        move(to: textRow)
+        hover.dismiss()
+        wait(0.33)
+        check(!textRow.isExpanded && !pictureRow.isExpanded, "dismiss cancels hover")
         for i in 1...12 { store("Number \(i)") }
         compactPanel.show(for: nil)
         modifier(.command)

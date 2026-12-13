@@ -1,6 +1,6 @@
 import AppKit
 
-/// Shown under the search field only while the user is searching.
+/// Keep the same filter positions while the title switches to search.
 final class FilterStrip: FlippedView {
     private let scopes = ClipFilter.allCases
     private var buttons = [NSButton]()
@@ -28,11 +28,11 @@ final class FilterStrip: FlippedView {
     override func layout() {
         super.layout()
         var x: CGFloat = 0
-        let scale = min(1, bounds.width / 245)
-        for (button, width) in zip(buttons, [41, 52, 58, 79]) {
+        let scale = min(1, bounds.width / 288)
+        for (button, width) in zip(buttons, [49, 60, 68, 84]) {
             let w = floor(CGFloat(width) * scale)
-            button.frame = NSRect(x: x, y: 0, width: w, height: 28)
-            x += w + 4
+            button.frame = NSRect(x: x, y: 0, width: w, height: 32)
+            x += w + 6
         }
     }
 
@@ -51,7 +51,7 @@ final class FilterStrip: FlippedView {
             let style = NSMutableParagraphStyle()
             style.alignment = .center
             button.attributedTitle = NSAttributedString(string: scope.rawValue, attributes: [
-                .font: NSFont.systemFont(ofSize: 12, weight: .medium),
+                .font: NSFont.systemFont(ofSize: 13, weight: .medium),
                 .foregroundColor: active ? accent : regular,
                 .paragraphStyle: style
             ])

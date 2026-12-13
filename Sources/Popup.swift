@@ -1,7 +1,7 @@
 import AppKit
 
 final class Popup: NSPanel, NSTextFieldDelegate {
-    static let size = NSSize(width: 408, height: 428)
+    static let size = NSSize(width: 472, height: 530)
     private let history: History
     private let shell = NSVisualEffectView()
     private let body = FlippedView()
@@ -13,11 +13,14 @@ final class Popup: NSPanel, NSTextFieldDelegate {
                                 target: nil, action: nil)
     private let search = NSTextField()
     private let strip = FilterStrip(frame: .zero)
-    private var numbering = false
+    static let hoverDelay: TimeInterval = 0.250
+    private let pointerLocation: (NSWindow) -> NSPoint
+    private let rowGap: CGFloat = 6
+    private let sideMargin: CGFloat = 14
     private let fixedDensity: Bool?
     private var compact: Bool { fixedDensity ?? !UserDefaults.standard.bool(forKey: "comfortableRows") }
-    private var listTop: CGFloat { searching ? 92 : 54 }
-    private var footerHeight: CGFloat { showHints ? 69 : 37 }
+    private let listTop: CGFloat = 102
+    private var footerHeight: CGFloat { showHints ? 83 : 44 }
     private let clear = NSButton(title: "Clear all", target: nil, action: nil)
     private let empty = NSTextField(labelWithString: "")
     private let details = NSTextField(labelWithString: "")
@@ -48,7 +51,9 @@ final class Popup: NSPanel, NSTextFieldDelegate {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    init(history: History, motion: Motion? = nil, compact: Bool? = nil) {
+    init(history: History, motion: Motion? = nil, compact: Bool? = nil,
+         pointerLocation: @escaping (NSWindow) -> NSPoint = { $0.mouseLocationOutsideOfEventStream }) {
+        self.pointerLocation = pointerLocation
         fixedDensity = compact
         self.history = history
         fixedMotion = motion
@@ -87,12 +92,12 @@ final class Popup: NSPanel, NSTextFieldDelegate {
         body.layer?.borderWidth = 1
         shell.addSubview(body)
 
-        heading.font = .systemFont(ofSize: 17, weight: .semibold)
+        heading.font = .systemFont(ofSize: 18, weight: .semibold)
         count.alignment = .center
         count.wantsLayer = true
         count.layer?.cornerRadius = 6
         for label in [count, details, age] + hints {
-            label.font = .systemFont(ofSize: 12)
+            label.font = .systemFont(ofSize: 13)
             label.textColor = .secondaryLabelColor
             label.maximumNumberOfLines = 1
             label.lineBreakMode = .byTruncatingTail
@@ -126,12 +131,11 @@ final class Popup: NSPanel, NSTextFieldDelegate {
         body.addSubview(heading)
         body.addSubview(separator)
         body.addSubview(search)
-        strip.isHidden = true
         strip.onChange = { [weak self] in
             guard let self else { return }
             if self.strip.selection == .images { self.search.stringValue = "" }
             self.filter()
-            self.makeFirstResponder(self.search)
+            if self.searching { self.makeFirstResponder(self.search) }
             self.motion.reveal(self.list)
         }
         body.addSubview(strip)
@@ -189,28 +193,28 @@ final class Popup: NSPanel, NSTextFieldDelegate {
 
     private func layoutPanel() {
         let w = body.bounds.width, h = body.bounds.height
-        heading.frame = NSRect(x: 19, y: 14, width: 87, height: 24)
-        count.frame = NSRect(x: 111, y: 16, width: 34, height: 18)
-        find.frame = NSRect(x: 149, y: 10, width: 30, height: 30)
-        clear.frame = NSRect(x: w - 81, y: 11, width: 69, height: 28)
-        search.frame = NSRect(x: 17, y: 10, width: max(10, w - 103), height: 30)
-        strip.frame = NSRect(x: 19, y: 50, width: w - 38, height: 28)
+        heading.frame = NSRect(x: 24, y: 17, width: 94, height: 25)
+        count.frame = NSRect(x: 124, y: 19, width: 36, height: 20)
+        find.frame = NSRect(x: 167, y: 13, width: 32, height: 32)
+        clear.frame = NSRect(x: w - 90, y: 14, width: 75, height: 30)
+        search.frame = NSRect(x: 21, y: 13, width: max(10, w - 116), height: 32)
+        strip.frame = NSRect(x: 23, y: 56, width: w - 46, height: 32)
         let footerY = h - footerHeight
-        details.frame = NSRect(x: 19, y: footerY + 6, width: w - 138, height: 19)
-        age.frame = NSRect(x: w - 116, y: footerY + 6, width: 96, height: 19)
+        details.frame = NSRect(x: 24, y: footerY + 11, width: w - 148, height: 19)
+        age.frame = NSRect(x: w - 120, y: footerY + 11, width: 96, height: 19)
         separator.isHidden = !showHints
-        separator.frame = NSRect(x: 19, y: h - 39, width: w - 38, height: 1)
-        let third = (w - 38) / 3
+        separator.frame = NSRect(x: 24, y: h - 44, width: w - 48, height: 1)
+        let third = (w - 48) / 3
         for (i, hint) in hints.enumerated() {
             hint.isHidden = !showHints
-            hint.frame = NSRect(x: 19 + CGFloat(i) * third, y: h - 29, width: third, height: 18)
+            hint.frame = NSRect(x: 24 + CGFloat(i) * third, y: h - 33, width: third, height: 18)
         }
         scroll.frame = NSRect(x: 0, y: listTop, width: w, height: max(1, footerY - listTop))
         empty.frame = NSRect(x: 12, y: listTop + max(0, (footerY - listTop - 44) / 2), width: w - 24, height: 46)
     }
 
     private func refresh() {
-        let width = max(80, body.bounds.width - 20)
+        let width = max(80, body.bounds.width - 2 * sideMargin)
         let small = compact
         var updated = [ObjectIdentifier: Card]()
         for entry in history.entries {
@@ -243,14 +247,14 @@ final class Popup: NSPanel, NSTextFieldDelegate {
         for (i, card) in cards.enumerated() {
             if card.superview == nil { list.addSubview(card) }
             card.selected = i == 0
-            card.showShortcut(numbering && i < 9 ? i + 1 : nil)
+            card.showShortcut(i < 9 ? i + 1 : nil)
         }
         empty.isHidden = !cards.isEmpty
-        empty.stringValue = searching ? "No matches" : "Nothing copied yet\nCopy text or an image to get started."
-        count.stringValue = String(history.entries.count)
-        clear.isHidden = !searching && history.entries.isEmpty
-        clear.title = searching ? "Cancel" : "Clear all"
-        strip.isHidden = !searching
+        let filtered = strip.selection != .all
+        empty.stringValue = searching || filtered ? "No matches" : "Nothing copied yet\nCopy text or an image to get started."
+        count.stringValue = String(cards.count)
+        clear.isHidden = !searching && !filtered && history.entries.isEmpty
+        clear.title = searching ? "Cancel" : (filtered ? "Reset" : "Clear all")
         layoutPanel()
         for view: NSView in [heading, count, find] { view.isHidden = searching }
         arrange()
@@ -260,8 +264,8 @@ final class Popup: NSPanel, NSTextFieldDelegate {
     }
 
     private func preferredHeight(_ rowsHeight: CGFloat) -> CGFloat {
-        let maximum: CGFloat = compact ? 385 : 305
-        let required = cards.isEmpty ? 86 : max(44, rowsHeight)
+        let maximum: CGFloat = compact ? 458 : 410
+        let required = cards.isEmpty ? 86 : max(52, rowsHeight)
         return listTop + min(required, maximum) + footerHeight
     }
 
@@ -283,11 +287,11 @@ final class Popup: NSPanel, NSTextFieldDelegate {
     private func arrange() {
         var y: CGFloat = 0
         for card in cards {
-            if card.frame.minY != y || card.frame.minX != 10 { card.setFrameOrigin(NSPoint(x: 10, y: y)) }
-            y += card.frame.height + 4
+            if card.frame.minY != y || card.frame.minX != sideMargin { card.setFrameOrigin(NSPoint(x: sideMargin, y: y)) }
+            y += card.frame.height + rowGap
         }
-        fitHeight(y - 4)
-        list.setFrameSize(NSSize(width: scroll.contentSize.width, height: max(scroll.contentSize.height, y - 4)))
+        fitHeight(y - rowGap)
+        list.setFrameSize(NSSize(width: scroll.contentSize.width, height: max(scroll.contentSize.height, y - rowGap)))
         marker.isHidden = cards.isEmpty
         if !glide.active, let current { marker.frame = current.frame; marker.needsDisplay = true }
     }
@@ -307,7 +311,7 @@ final class Popup: NSPanel, NSTextFieldDelegate {
         destination = target
         motion = fixedMotion ?? .current
         history.capture()
-        let height = cards.reduce(CGFloat(-4)) { $0 + $1.frame.height + 4 }
+        let height = cards.reduce(-rowGap) { $0 + $1.frame.height + rowGap }
         let size = NSSize(width: Self.size.width, height: preferredHeight(height))
         let position = Placement.popup(size: size, target: target)
         pivot = position.pivot
@@ -363,16 +367,15 @@ final class Popup: NSPanel, NSTextFieldDelegate {
         filter()
         makeFirstResponder(search)
         motion.reveal(search, searchField: true)
-        motion.reveal(strip)
     }
 
     private func closeSearch() {
         if searching {
             makeFirstResponder(nil)
             search.isHidden = true
-            strip.reset()
             search.stringValue = ""
         }
+        strip.reset()
         filter()
     }
 
@@ -381,7 +384,7 @@ final class Popup: NSPanel, NSTextFieldDelegate {
     }
 
     @objc private func clearAll() {
-        if searching { closeSearch(); return }
+        if searching || strip.selection != .all { closeSearch(); return }
         history.clear()
         dismiss()
     }
@@ -448,9 +451,9 @@ final class Popup: NSPanel, NSTextFieldDelegate {
         hovered = current
         select(i, reveal: false)
         guard current.canExpand else { return }
-        let timer = Timer(timeInterval: 1, repeats: false) { [weak self, weak current] _ in
+        let timer = Timer(timeInterval: Self.hoverDelay, repeats: false) { [weak self, weak current] _ in
             guard let self, let current, self.hovered === current,
-                  self.card(at: self.mouseLocationOutsideOfEventStream) === current else { return }
+                  self.isVisible, self.pressed == nil, self.card(at: self.pointerLocation(self)) === current else { return }
             self.expand(current, reveal: true)
         }
         pending = timer
@@ -460,13 +463,6 @@ final class Popup: NSPanel, NSTextFieldDelegate {
     override func mouseExited(with event: NSEvent) { collapse() }
 
     private func updateModifiers(_ flags: NSEvent.ModifierFlags) {
-        let command = flags.contains(.command) && flags.intersection([.control, .option, .shift]).isEmpty
-        if numbering != command {
-            numbering = command
-            for (i, card) in cards.prefix(9).enumerated() {
-                card.showShortcut(command ? i + 1 : nil)
-            }
-        }
         hints[2].stringValue = flags.contains(.shift) ? "⇧↵  Plain text" : "⌘1–9  Quick paste"
     }
 
@@ -535,7 +531,7 @@ final class Popup: NSPanel, NSTextFieldDelegate {
         let shift = event.modifierFlags.contains(.shift)
         switch event.keyCode {
         case 53:
-            if searching { closeSearch() } else { dismiss() }
+            if searching || strip.selection != .all { closeSearch() } else { dismiss() }
         case 36, 76:
             if let current { pick(current, plain: shift) }
         case 125, 126:

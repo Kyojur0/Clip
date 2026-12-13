@@ -8,33 +8,33 @@ Copy text, a link or an image, then press **⌥V** where you want to paste. Clip
 
 | Action | Result |
 | --- | --- |
-| Type, click the magnifier or press ⌘F | Search the full text and show the All, Text, Links and Images filters |
-| Hold ⌘ | Show numbered shortcuts for the first nine results |
+| All, Text, Links or Images | Filter the list immediately |
+| Type, click the magnifier or press ⌘F | Search the full text |
 | ⌘1 through ⌘9 | Paste the corresponding result while Clip is open |
 | ↑ / ↓ | Move the selection |
 | Return or click | Paste, retaining available rich text or HTML |
 | Shift-Return or Shift-click | Paste as plain text |
-| Hover for a second or press Space with no search | Enlarge an image or expand a text preview to up to ten lines |
+| Hover for 250 ms or press Space with no search | Enlarge an image or expand a text preview to up to ten lines |
 | Scroll over expanded text or use Page Up / Page Down | Read beyond ten lines |
 | Delete | Remove the selection, or edit the filter when searching |
-| Esc | Leave search, or dismiss the popup if search is closed |
+| Esc | Reset active filters or search, then dismiss the popup |
 | Outside click or ⌥V again | Dismiss |
 
 **Clear all** clears the history in Clip. The Mac's current clipboard is separate and keeps its last item. Choosing an item places it on that clipboard, moves it to the top of Clip and attempts to paste it. Recopying the same text updates the stored formatting.
 
 ## Finding a clip
 
-Open Clip and press **⌘F**. Select **Links** to see just your copied links, then press **⌘2** to paste the second one. **Text** excludes links. Selecting **Images** clears the text query and shows copied images. Press **Esc** to return to all items. The next time you open Clip, it starts with all filters cleared.
+Open Clip with **⌥V**. The filter bar and numbered shortcuts appear immediately. Select **Links** to see just your copied links, then press **⌘2** to paste the second one. **Text** excludes links. Selecting **Images** clears the text query and shows copied images. Use **Reset** or press **Esc** to return to all items. The next time you open Clip, it starts with all filters cleared.
 
-The numbers follow the order of the filtered results. Type ordinary digits to search for phone numbers, addresses or codes. Number shortcuts work only inside Clip.
+The first nine results are numbered in their filtered order. Type ordinary digits to search for phone numbers, addresses or codes. Number shortcuts work only inside Clip.
 
 ## Appearance and motion
 
-**Compact** is the default. It shows single-line excerpts and small thumbnails. Choose **Settings → Row size → Comfortable** for four-line previews and larger thumbnails. Both modes support the same hover expansion, scrolling and full-content paste. The popup shrinks for shorter lists and keeps the edge beside the cursor anchored as you filter.
+**Compact** is the default. It shows single-line excerpts and image thumbnails. Choose **Settings → Row size → Comfortable** for four-line previews and larger thumbnails. Both modes support the same hover expansion, scrolling and full-content paste. The popup shrinks for shorter lists and keeps the edge beside the cursor anchored as you filter.
 
 The popup shows the item count and a single moving selection highlight. The bottom row shows a character count, link domain or original image dimensions, along with the time since you copied the item. You can hide the keyboard hints in Settings.
 
-**Motion** sets the opening time from 0 to 320 ms and scales the other transitions to match. The default is 212 ms. Choose **Instant** or enable macOS Reduce Motion to turn off transitions. The one-second hover delay is independent of this setting. You can select an item as soon as the popup opens. The popup releases keyboard focus before the closing animation finishes.
+**Motion** sets the opening time from 0 to 320 ms and scales the other transitions to match. The default is 212 ms. Choose **Instant** or enable macOS Reduce Motion to turn off transitions. The 250 ms hover delay is independent of this setting. You can select an item as soon as the popup opens. The popup releases keyboard focus before the closing animation finishes.
 
 ## macOS permissions
 

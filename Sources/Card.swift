@@ -39,8 +39,8 @@ final class SelectionView: FlippedView {
 }
 
 final class Card: FlippedView {
-    private static let line: CGFloat = 21
-    private static let font = NSFont.systemFont(ofSize: 15)
+    private static let line: CGFloat = 22
+    private static let font = NSFont.systemFont(ofSize: 16)
     private static let style: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = line
@@ -57,7 +57,7 @@ final class Card: FlippedView {
     let compact: Bool
     private let singleLine: String
     private var collapsedLines: Int { compact ? 1 : 4 }
-    private var inset: CGFloat { compact ? 9 : 10 }
+    private var inset: CGFloat { compact ? 15 : 17 }
     private(set) var shortcut: Int?
 
     func showShortcut(_ number: Int?) {
@@ -85,8 +85,8 @@ final class Card: FlippedView {
             updateColors()
         }
     }
-    private var textWidth: CGFloat { max(1, bounds.width - 90) }
-    private var textRect: NSRect { NSRect(x: 38, y: inset, width: textWidth, height: bounds.height - 2 * inset) }
+    private var textWidth: CGFloat { max(1, bounds.width - 106) }
+    private var textRect: NSRect { NSRect(x: 44, y: inset, width: textWidth, height: bounds.height - 2 * inset) }
     private var dark: Bool { effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
     private var foreground: NSColor { entry.isLink ? Self.accent(dark) : .labelColor }
 
@@ -149,10 +149,10 @@ final class Card: FlippedView {
     }
 
     private func imageSize(_ image: NSImage) -> NSSize {
-        let start = min(textWidth, compact ? 86 : 142)
+        let start = min(textWidth, compact ? 124 : 168)
         let width = start + (textWidth - start) * progress
-        let limit: CGFloat = compact ? 46 : 82
-        let height = limit + (182 - limit) * progress
+        let limit: CGFloat = compact ? 70 : 96
+        let height = limit + (206 - limit) * progress
         let scale = min(width / image.size.width, height / image.size.height, 1)
         return NSSize(width: round(image.size.width * scale), height: round(image.size.height * scale))
     }
@@ -161,9 +161,9 @@ final class Card: FlippedView {
         let low = CGFloat(min(collapsedLines, totalPreviewLines))
         let high = CGFloat(min(10, totalPreviewLines))
         let height = image.map { imageSize($0).height } ?? ((low + (high - low) * progress) * Self.line)
-        setFrameSize(NSSize(width: bounds.width, height: max(compact ? 39 : 42, round(height) + 2 * inset)))
-        icon.frame = NSRect(x: 11, y: floor(bounds.midY - 8), width: 16, height: 16)
-        enter.frame = NSRect(x: bounds.width - 27, y: floor(bounds.midY - 8), width: 16, height: 16)
+        setFrameSize(NSSize(width: bounds.width, height: max(compact ? 52 : 56, round(height) + 2 * inset)))
+        icon.frame = NSRect(x: 14, y: floor(bounds.midY - 9), width: 18, height: 18)
+        enter.frame = NSRect(x: bounds.width - 33, y: floor(bounds.midY - 8), width: 16, height: 16)
         needsDisplay = true
     }
 
@@ -228,7 +228,7 @@ final class Card: FlippedView {
     }
 
     private func drawShortcut(_ number: Int) {
-        let badge = NSRect(x: bounds.width - 43, y: floor(bounds.midY - 10.5), width: 32, height: 21)
+        let badge = NSRect(x: bounds.width - 51, y: floor(bounds.midY - 12), width: 36, height: 24)
         let path = NSBezierPath(roundedRect: badge, xRadius: 5, yRadius: 5)
         let tint = selected ? Self.accent(dark) : NSColor.labelColor
         tint.withAlphaComponent(selected ? 0.10 : 0.04).setFill()
@@ -236,7 +236,7 @@ final class Card: FlippedView {
         tint.withAlphaComponent(selected ? 0.24 : 0.11).setStroke()
         path.stroke()
         let label = NSAttributedString(string: "⌘\(number)", attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular),
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular),
             .foregroundColor: selected ? tint : NSColor.labelColor.withAlphaComponent(0.8)
         ])
         let size = label.size()
@@ -247,7 +247,7 @@ final class Card: FlippedView {
         if let shortcut { drawShortcut(shortcut) }
         if let image {
             let size = imageSize(image)
-            let rect = NSRect(x: 38, y: round(bounds.midY - size.height/2), width: size.width, height: size.height)
+            let rect = NSRect(x: 44, y: round(bounds.midY - size.height/2), width: size.width, height: size.height)
             let clip = NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8)
             NSGraphicsContext.saveGraphicsState()
             clip.addClip()
