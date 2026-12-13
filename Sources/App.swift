@@ -12,7 +12,7 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
 
     init(hotkey: HotKey) {
         self.hotkey = hotkey
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 444, height: 393),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 444, height: 444),
                    styleMask: [.titled, .closable], backing: .buffered, defer: false)
         isReleasedWhenClosed = false
         isRestorable = false
@@ -58,24 +58,31 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         themes.frame = NSRect(x: 147, y: 133, width: 271, height: 29)
         themes.selectedSegment = prefs.integer(forKey: "style")
         form.addSubview(themes)
-        label("Open beside", y: 183)
-        let location = NSPopUpButton(frame: NSRect(x: 145, y: 184, width: 275, height: 29))
+        label("Row size", y: 183)
+        let density = NSSegmentedControl(labels: ["Compact", "Comfortable"], trackingMode: .selectOne,
+                                         target: self, action: #selector(changeDensity(_:)))
+        density.frame = NSRect(x: 147, y: 183, width: 271, height: 29)
+        density.selectedSegment = prefs.bool(forKey: "comfortableRows") ? 1 : 0
+        density.setAccessibilityLabel("Row size")
+        form.addSubview(density)
+        label("Open beside", y: 233)
+        let location = NSPopUpButton(frame: NSRect(x: 145, y: 234, width: 275, height: 29))
         location.addItems(withTitles: ["Text cursor or mouse pointer", "Mouse pointer only"])
         location.selectItem(at: prefs.bool(forKey: "mouseOnly") ? 1 : 0)
         location.target = self
         location.action = #selector(position(_:))
         form.addSubview(location)
-        label("Direct paste", y: 231)
-        button(access, "", x: 145, y: 231, width: 275, action: #selector(enable))
+        label("Direct paste", y: 281)
+        button(access, "", x: 145, y: 281, width: 275, action: #selector(enable))
         let shortcuts = NSButton(checkboxWithTitle: "Show keyboard hints", target: self, action: #selector(changeHints(_:)))
-        shortcuts.frame = NSRect(x: 149, y: 274, width: 265, height: 26)
+        shortcuts.frame = NSRect(x: 149, y: 324, width: 265, height: 26)
         shortcuts.state = prefs.bool(forKey: "hideHints") ? .off : .on
         form.addSubview(shortcuts)
         let detail = NSTextField(wrappingLabelWithString:
             "Clip keeps up to 100 copies in memory until you quit, including sensitive text. Hold Shift when pasting for plain text.")
         detail.textColor = .secondaryLabelColor
         detail.font = .systemFont(ofSize: 12)
-        detail.frame = NSRect(x: 25, y: 320, width: 394, height: 56)
+        detail.frame = NSRect(x: 25, y: 370, width: 394, height: 56)
         form.addSubview(detail)
         center()
     }
@@ -133,6 +140,10 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         let ms = Int((sender.doubleValue / 5).rounded()) * 5
         displayTiming(ms)
         UserDefaults.standard.set(ms, forKey: "duration")
+    }
+    @objc private func changeDensity(_ sender: NSSegmentedControl) {
+        UserDefaults.standard.set(sender.selectedSegment == 1, forKey: "comfortableRows")
+        onUpdate?()
     }
     @objc private func changeHints(_ sender: NSButton) {
         UserDefaults.standard.set(sender.state != .on, forKey: "hideHints")

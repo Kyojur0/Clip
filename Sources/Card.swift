@@ -54,6 +54,19 @@ final class Card: FlippedView {
     }
 
     let entry: Entry
+    let compact: Bool
+    private let singleLine: String
+    private var collapsedLines: Int { compact ? 1 : 4 }
+    private var inset: CGFloat { compact ? 9 : 10 }
+    private(set) var shortcut: Int?
+
+    func showShortcut(_ number: Int?) {
+        guard shortcut != number else { return }
+        shortcut = number
+        enter.isHidden = !selected || number != nil
+        setAccessibilityHelp(number.map { "Press Command-\($0) to paste" })
+        needsDisplay = true
+    }
     private let icon = NSImageView()
     private let enter = NSImageView()
     private let animation = LayoutMotion()
@@ -62,23 +75,25 @@ final class Card: FlippedView {
     private var image: NSImage?
     private(set) var isExpanded = false
     private(set) var totalPreviewLines = 0
-    var canExpand: Bool { image != nil || totalPreviewLines > 4 }
+    var canExpand: Bool { image != nil || totalPreviewLines > collapsedLines }
     var scrollable: Bool { inner != nil }
-    var visibleLines: Int { min(isExpanded ? 10 : 4, totalPreviewLines) }
+    var visibleLines: Int { min(isExpanded ? 10 : collapsedLines, totalPreviewLines) }
     var selected = false {
         didSet {
             guard oldValue != selected else { return }
-            enter.isHidden = !selected
+            enter.isHidden = !selected || shortcut != nil
             updateColors()
         }
     }
-    private var textWidth: CGFloat { max(1, bounds.width - 78) }
-    private var textRect: NSRect { NSRect(x: 41, y: 10, width: textWidth, height: bounds.height - 20) }
+    private var textWidth: CGFloat { max(1, bounds.width - 90) }
+    private var textRect: NSRect { NSRect(x: 38, y: inset, width: textWidth, height: bounds.height - 2 * inset) }
     private var dark: Bool { effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
     private var foreground: NSColor { entry.isLink ? Self.accent(dark) : .labelColor }
 
-    init(entry: Entry, width: CGFloat) {
+    init(entry: Entry, width: CGFloat, compact: Bool = false) {
         self.entry = entry
+        self.compact = compact
+        singleLine = compact ? entry.preview.split(whereSeparator: \.isNewline).joined(separator: " ") : entry.preview
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 42))
         clipsToBounds = true
         let name = entry.thumbnail != nil ? "photo" : entry.isLink ? "link" : "text.alignleft"
@@ -134,17 +149,19 @@ final class Card: FlippedView {
     }
 
     private func imageSize(_ image: NSImage) -> NSSize {
-        let start = min(textWidth, 142)
+        let start = min(textWidth, compact ? 86 : 142)
         let width = start + (textWidth - start) * progress
-        let scale = min(width / image.size.width, (82 + 100 * progress) / image.size.height, 1)
+        let limit: CGFloat = compact ? 46 : 82
+        let height = limit + (182 - limit) * progress
+        let scale = min(width / image.size.width, height / image.size.height, 1)
         return NSSize(width: round(image.size.width * scale), height: round(image.size.height * scale))
     }
 
     private func resize() {
-        let low = CGFloat(min(4, totalPreviewLines))
+        let low = CGFloat(min(collapsedLines, totalPreviewLines))
         let high = CGFloat(min(10, totalPreviewLines))
         let height = image.map { imageSize($0).height } ?? ((low + (high - low) * progress) * Self.line)
-        setFrameSize(NSSize(width: bounds.width, height: max(42, round(height) + 20)))
+        setFrameSize(NSSize(width: bounds.width, height: max(compact ? 39 : 42, round(height) + 2 * inset)))
         icon.frame = NSRect(x: 11, y: floor(bounds.midY - 8), width: 16, height: 16)
         enter.frame = NSRect(x: bounds.width - 27, y: floor(bounds.midY - 8), width: 16, height: 16)
         needsDisplay = true
@@ -210,10 +227,27 @@ final class Card: FlippedView {
         inner.reflectScrolledClipView(clip)
     }
 
+    private func drawShortcut(_ number: Int) {
+        let badge = NSRect(x: bounds.width - 43, y: floor(bounds.midY - 10.5), width: 32, height: 21)
+        let path = NSBezierPath(roundedRect: badge, xRadius: 5, yRadius: 5)
+        let tint = selected ? Self.accent(dark) : NSColor.labelColor
+        tint.withAlphaComponent(selected ? 0.10 : 0.04).setFill()
+        path.fill()
+        tint.withAlphaComponent(selected ? 0.24 : 0.11).setStroke()
+        path.stroke()
+        let label = NSAttributedString(string: "⌘\(number)", attributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular),
+            .foregroundColor: selected ? tint : NSColor.labelColor.withAlphaComponent(0.8)
+        ])
+        let size = label.size()
+        label.draw(at: NSPoint(x: round(badge.midX - size.width / 2), y: round(badge.midY - size.height / 2)))
+    }
+
     override func draw(_ dirtyRect: NSRect) {
+        if let shortcut { drawShortcut(shortcut) }
         if let image {
             let size = imageSize(image)
-            let rect = NSRect(x: 41, y: round(bounds.midY - size.height/2), width: size.width, height: size.height)
+            let rect = NSRect(x: 38, y: round(bounds.midY - size.height/2), width: size.width, height: size.height)
             let clip = NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8)
             NSGraphicsContext.saveGraphicsState()
             clip.addClip()
@@ -225,7 +259,7 @@ final class Card: FlippedView {
         } else if inner == nil {
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: textRect).addClip()
-            let text = NSAttributedString(string: entry.preview, attributes: attributes())
+            let text = NSAttributedString(string: progress == 0 ? singleLine : entry.preview, attributes: attributes())
             var rect = textRect
             if animation.active { rect.size.height = 10 * Self.line }
             text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])

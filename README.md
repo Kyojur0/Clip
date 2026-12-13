@@ -4,15 +4,17 @@ Build Clip using the [instructions below](#building), then open **Clip.app** in 
 
 ## Using Clip
 
-Copy text, a link or an image, then press **⌥V** where you want to paste. Clip tries to open near the text cursor and falls back to the pointer. Use **Settings…** in the menu bar to change the shortcut, location, appearance and motion speed. Only settings are saved.
+Copy text, a link or an image, then press **⌥V** where you want to paste. Clip tries to open near the text cursor and falls back to the pointer. Use **Settings…** in the menu bar to change the shortcut, location, row size, appearance and motion speed. Only settings are saved.
 
 | Action | Result |
 | --- | --- |
-| Type, click the magnifier or press ⌘F | Search copied text and URLs |
+| Type, click the magnifier or press ⌘F | Search the full text and show the All, Text, Links and Images filters |
+| Hold ⌘ | Show numbered shortcuts for the first nine results |
+| ⌘1 through ⌘9 | Paste the corresponding result while Clip is open |
 | ↑ / ↓ | Move the selection |
 | Return or click | Paste, retaining available rich text or HTML |
 | Shift-Return or Shift-click | Paste as plain text |
-| Hover for a second or press Space with no search | Enlarge an image or expand a four-line text preview to up to ten lines |
+| Hover for a second or press Space with no search | Enlarge an image or expand a text preview to up to ten lines |
 | Scroll over expanded text or use Page Up / Page Down | Read beyond ten lines |
 | Delete | Remove the selection, or edit the filter when searching |
 | Esc | Leave search, or dismiss the popup if search is closed |
@@ -20,7 +22,15 @@ Copy text, a link or an image, then press **⌥V** where you want to paste. Clip
 
 **Clear all** clears the history in Clip. The Mac's current clipboard is separate and keeps its last item. Choosing an item places it on that clipboard, moves it to the top of Clip and attempts to paste it. Recopying the same text updates the stored formatting.
 
+## Finding a clip
+
+Open Clip and press **⌘F**. Select **Links** to see just your copied links, then press **⌘2** to paste the second one. **Text** excludes links. Selecting **Images** clears the text query and shows copied images. Press **Esc** to return to all items. The next time you open Clip, it starts with all filters cleared.
+
+The numbers follow the order of the filtered results. Type ordinary digits to search for phone numbers, addresses or codes. Number shortcuts work only inside Clip.
+
 ## Appearance and motion
+
+**Compact** is the default. It shows single-line excerpts and small thumbnails. Choose **Settings → Row size → Comfortable** for four-line previews and larger thumbnails. Both modes support the same hover expansion, scrolling and full-content paste. The popup shrinks for shorter lists and keeps the edge beside the cursor anchored as you filter.
 
 The popup shows the item count and a single moving selection highlight. The bottom row shows a character count, link domain or original image dimensions, along with the time since you copied the item. You can hide the keyboard hints in Settings.
 

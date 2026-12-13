@@ -109,6 +109,22 @@ final class Entry {
     }
 }
 
+enum ClipFilter: String, CaseIterable {
+    case all = "All"
+    case text = "Text"
+    case links = "Links"
+    case images = "Images"
+
+    func accepts(_ entry: Entry) -> Bool {
+        switch self {
+        case .all: return true
+        case .text: return entry.data.text != nil && !entry.isLink
+        case .links: return entry.isLink
+        case .images: return entry.thumbnail != nil
+        }
+    }
+}
+
 final class History {
     private(set) var entries: [Entry] = []
     var changed: (() -> Void)?
@@ -196,8 +212,10 @@ final class History {
         return true
     }
 
-    func search(_ query: String) -> [Entry] {
-        guard !query.isEmpty else { return entries }
-        return entries.filter { $0.data.text?.localizedCaseInsensitiveContains(query) == true }
+    func search(_ query: String, scope: ClipFilter = .all) -> [Entry] {
+        if query.isEmpty && scope == .all { return entries }
+        return entries.filter { entry in
+            scope.accepts(entry) && (query.isEmpty || entry.data.text?.localizedCaseInsensitiveContains(query) == true)
+        }
     }
 }

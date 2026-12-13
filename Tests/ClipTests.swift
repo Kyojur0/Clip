@@ -102,6 +102,13 @@ enum ClipChecks {
                 check(desktop.contains(frame), "edge placement on secondary monitor")
             }
         }
+        let shortSize = NSSize(width: 408, height: 167)
+        let nearBottom = NSRect(x: desktop.midX, y: desktop.minY + 184, width: 1, height: 18)
+        let shortFrame = Placement.fittedFrame(anchor: nearBottom, available: desktop, size: shortSize)
+        check(shortFrame.size == shortSize && shortFrame.minY > nearBottom.maxY, "room to search near bottom edge")
+        let nearTop = NSRect(x: desktop.midX, y: desktop.maxY - 43, width: 1, height: 18)
+        let topFrame = Placement.fittedFrame(anchor: nearTop, available: desktop, size: shortSize)
+        check(topFrame.maxY == nearTop.minY - 7 && desktop.contains(topFrame), "short popup remains anchored below caret")
         check(Shortcut(event: event(kVK_ANSI_V, "v", .command)) == nil, "keep standard paste")
         check(Shortcut(event: event(kVK_ANSI_V, "v", .option)) == .standard, "default shortcut")
         check(Shortcut(event: event(kVK_ANSI_B, "b", [.control, .shift]))?.name == "⌃⇧B", "custom shortcut")
@@ -165,7 +172,7 @@ enum ClipChecks {
         // Use a fresh session so opening the window does not import a fifth row.
         let demo = History(board: board)
         for entry in history.entries.reversed() { demo.insert(Entry(entry.data)!) }
-        let live = Popup(history: demo, motion: Motion(milliseconds: 212, reduce: false))
+        let live = Popup(history: demo, motion: Motion(milliseconds: 212, reduce: false), compact: false)
         let root = live.contentView!
         let focus = descendants(SelectionView.self, in: root).first!
         let items = descendants(Card.self, in: root).sorted { $0.frame.minY < $1.frame.minY }
@@ -209,6 +216,87 @@ enum ClipChecks {
         live.dismiss()
         wait(0.2)
         check(!NSApp.windows.contains { $0 is ExitPanel && $0.isVisible }, "exit cleanup")
+        let compactText = Card(entry: Entry(Snapshot(text: long))!, width: 388, compact: true)
+        check(compactText.visibleLines == 1 && compactText.canExpand, "compact text begins on one line")
+        compactText.expand(true)
+        check(compactText.visibleLines == 10 && compactText.scrollable, "compact preview retains scrollable text")
+        compactText.expand(false)
+        check(compactText.frame.height == 39 && !compactText.scrollable, "compact preview returns to one row")
+        let compactPhoto = Card(entry: photo, width: 388, compact: true)
+        check(compactPhoto.frame.height < thumbnailHeight, "compact thumbnail size")
+        compactPhoto.expand(true)
+        check(compactPhoto.frame.height > thumbnailHeight, "compact thumbnail still expands")
+
+        let clips = History(board: board)
+        func store(_ text: String) { clips.insert(Entry(Snapshot(text: text))!) }
+        store("https://www.nationalrail.co.uk")
+        store("Platform 6, King’s Cross")
+        clips.insert(Entry(picture)!)
+        store("https://maps.apple.com")
+        store("The early train leaves at 08:15.\nMeet me by the ticket office.")
+        check(clips.search("", scope: .all).count == 5, "all types")
+        check(clips.search("", scope: .text).count == 2, "links excluded from text")
+        check(clips.search("MAPS", scope: .links).count == 1, "filter within links")
+        check(clips.search("train", scope: .links).isEmpty, "text excluded from links")
+        check(clips.search("", scope: .images).first?.thumbnail != nil, "images only")
+        let compactPanel = Popup(history: clips, motion: off, compact: true)
+        let view = compactPanel.contentView!
+        let strip = descendants(FilterStrip.self, in: view).first!
+        let scopes = descendants(NSButton.self, in: strip).sorted { $0.tag < $1.tag }
+        func visibleRows() -> [Card] {
+            descendants(Card.self, in: view).sorted { $0.frame.minY < $1.frame.minY }
+        }
+        func modifier(_ flags: NSEvent.ModifierFlags) {
+            let change = NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: flags,
+                timestamp: 0, windowNumber: compactPanel.windowNumber, context: nil,
+                characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 55)!
+            compactPanel.sendEvent(change)
+        }
+        var received: Entry?
+        compactPanel.onPick = { chosen, _, _ in received = chosen }
+        compactPanel.show(for: nil)
+        check(strip.isHidden && scopes.count == 4, "filter strip only appears in search")
+        check(compactPanel.frame.height < Popup.size.height, "short list avoids empty space")
+        check(visibleRows().allSatisfy { $0.shortcut == nil }, "no shortcut badges by default")
+        compactPanel.sendEvent(event(3, "f", .command))
+        modifier(.command)
+        check(!strip.isHidden && strip.selection == .all, "search reveals filter strip")
+        check(visibleRows().compactMap(\.shortcut) == [1, 2, 3, 4, 5], "show command shortcuts")
+        view.layoutSubtreeIfNeeded()
+        let compactBitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+        view.cacheDisplay(in: view.bounds, to: compactBitmap)
+        try! compactBitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: ".build/Compact.png"))
+        let fullFrame = compactPanel.frame
+        scopes[2].performClick(nil)
+        let filteredFrame = compactPanel.frame
+        check(filteredFrame.height < fullFrame.height && (filteredFrame.maxY == fullFrame.maxY || filteredFrame.minY == fullFrame.minY), "filtered popup keeps its anchored edge")
+        check(strip.selection == .links && visibleRows().allSatisfy { $0.entry.isLink }, "native link filter")
+        check(visibleRows().compactMap(\.shortcut) == [1, 2], "numbering follows filtered order")
+        compactPanel.sendEvent(event(kVK_ANSI_1, "!", [.command, .shift]))
+        check(received == nil && compactPanel.isVisible, "Command-Shift is reserved for other shortcuts")
+        compactPanel.sendEvent(event(kVK_ANSI_9, "9", .command))
+        check(received == nil && compactPanel.isVisible, "nonexistent quick paste ignored")
+        compactPanel.sendEvent(event(kVK_ANSI_2, "2", .command))
+        check(received?.data.text == "https://www.nationalrail.co.uk" && !compactPanel.isVisible, "filtered number selects matching entry")
+        compactPanel.show(for: nil)
+        check(strip.selection == .all && strip.isHidden, "reset filters after paste")
+        compactPanel.sendEvent(event(kVK_ANSI_6, "6"))
+        check(visibleRows().count == 1 && visibleRows().first?.entry.data.text == "Platform 6, King’s Cross",
+              "ordinary digit searches rather than pasting")
+        scopes[3].performClick(nil)
+        check(visibleRows().count == 1 && visibleRows().first?.entry.thumbnail != nil, "images accessible after text search")
+        modifier(.command)
+        modifier([])
+        check(visibleRows().first?.shortcut == nil, "release command hides badges")
+        compactPanel.sendEvent(event(kVK_ANSI_1, "1", .command))
+        check(received?.data.image?.data == png, "quick paste uses full image")
+        for i in 1...12 { store("Number \(i)") }
+        compactPanel.show(for: nil)
+        modifier(.command)
+        check(visibleRows().compactMap(\.shortcut) == Array(1...9), "limit to nine shortcuts")
+        compactPanel.sendEvent(event(kVK_ANSI_9, "9", .command))
+        check(received?.data.text == "Number 4", "ninth result")
+
         let instant = History(board: board)
         check(instant.entries.isEmpty, "fresh session starts empty")
         let panel = Popup(history: instant, motion: off)
