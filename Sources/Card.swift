@@ -23,6 +23,7 @@ private final class PreviewScroll: NSScrollView {
 }
 
 final class SelectionView: FlippedView {
+    var accent = ClipAccent.blue { didSet { needsDisplay = true } }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -32,26 +33,18 @@ final class SelectionView: FlippedView {
         outline.fill()
         NSColor.labelColor.withAlphaComponent(0.045).setStroke()
         outline.stroke()
-        Card.accent(dark).setFill()
+        accent.tint(dark: dark).setFill()
         NSBezierPath(roundedRect: NSRect(x: 0, y: 9, width: 3, height: max(0, bounds.height - 18)),
                      xRadius: 1.5, yRadius: 1.5).fill()
     }
 }
 
 final class Card: FlippedView {
-    private static let line: CGFloat = 22
-    private static let font = NSFont.systemFont(ofSize: 16)
-    private static let style: NSParagraphStyle = {
-        let style = NSMutableParagraphStyle()
-        style.minimumLineHeight = line
-        style.maximumLineHeight = line
-        style.lineBreakMode = .byWordWrapping
-        return style
-    }()
-
-    static func accent(_ dark: Bool) -> NSColor {
-        dark ? NSColor(srgbRed: 0.58, green: 0.78, blue: 1, alpha: 1) : .systemBlue
-    }
+    let pointSize: Int
+    var accent: ClipAccent { didSet { updateColors() } }
+    private let font: NSFont
+    private let style: NSParagraphStyle
+    private let line: CGFloat
 
     let entry: Entry
     let compact: Bool
@@ -88,9 +81,19 @@ final class Card: FlippedView {
     private var textWidth: CGFloat { max(1, bounds.width - 106) }
     private var textRect: NSRect { NSRect(x: 44, y: inset, width: textWidth, height: bounds.height - 2 * inset) }
     private var dark: Bool { effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
-    private var foreground: NSColor { entry.isLink ? Self.accent(dark) : .labelColor }
+    private var foreground: NSColor { entry.isLink ? accent.tint(dark: dark) : .labelColor }
 
-    init(entry: Entry, width: CGFloat, compact: Bool = false) {
+    init(entry: Entry, width: CGFloat, compact: Bool = false, pointSize: Int = 16, accent: ClipAccent = .blue) {
+        self.pointSize = pointSize
+        self.accent = accent
+        font = NSFont.systemFont(ofSize: CGFloat(pointSize))
+        let paragraph = NSMutableParagraphStyle()
+        let spacing = ceil(CGFloat(pointSize) * 1.375)
+        paragraph.minimumLineHeight = spacing
+        paragraph.maximumLineHeight = spacing
+        paragraph.lineBreakMode = .byWordWrapping
+        line = spacing
+        style = paragraph
         self.entry = entry
         self.compact = compact
         singleLine = compact ? entry.preview.split(whereSeparator: \.isNewline).joined(separator: " ") : entry.preview
@@ -128,7 +131,7 @@ final class Card: FlippedView {
     func updateColors() {
         let secondary = dark ? NSColor(srgbRed: 0.68, green: 0.68, blue: 0.73, alpha: 1)
                              : NSColor(white: 0.34, alpha: 1)
-        icon.contentTintColor = selected || entry.isLink ? Self.accent(dark) : secondary
+        icon.contentTintColor = selected || entry.isLink ? accent.tint(dark: dark) : secondary
         enter.contentTintColor = secondary
         inner?.scrollerKnobStyle = dark ? .light : .dark
         needsDisplay = true
@@ -137,14 +140,14 @@ final class Card: FlippedView {
     func showReturnKey(_ motion: Motion) { motion.reveal(enter) }
 
     private func attributes() -> [NSAttributedString.Key: Any] {
-        [.font: Self.font, .paragraphStyle: Self.style, .foregroundColor: foreground]
+        [.font: font, .paragraphStyle: style, .foregroundColor: foreground]
     }
 
     private func measure() {
-        let size = NSSize(width: textWidth, height: 12 * Self.line)
+        let size = NSSize(width: textWidth, height: 12 * line)
         let rect = (entry.preview as NSString).boundingRect(with: size, options: .usesLineFragmentOrigin,
                                                            attributes: attributes())
-        totalPreviewLines = min(11, max(1, Int(ceil(rect.height / Self.line))))
+        totalPreviewLines = min(11, max(1, Int(ceil(rect.height / line))))
         if entry.preview.count >= 1024 { totalPreviewLines = 11 }
     }
 
@@ -160,7 +163,7 @@ final class Card: FlippedView {
     private func resize() {
         let low = CGFloat(min(collapsedLines, totalPreviewLines))
         let high = CGFloat(min(10, totalPreviewLines))
-        let height = image.map { imageSize($0).height } ?? ((low + (high - low) * progress) * Self.line)
+        let height = image.map { imageSize($0).height } ?? ((low + (high - low) * progress) * line)
         setFrameSize(NSSize(width: bounds.width, height: max(compact ? 52 : 56, round(height) + 2 * inset)))
         icon.frame = NSRect(x: 14, y: floor(bounds.midY - 9), width: 18, height: 18)
         enter.frame = NSRect(x: bounds.width - 33, y: floor(bounds.midY - 8), width: 16, height: 16)
@@ -219,7 +222,7 @@ final class Card: FlippedView {
 
     func scrollText(down: Bool) {
         guard let inner else { return }
-        let delta = (down ? 1 : -1) * Self.line * 8
+        let delta = (down ? 1 : -1) * line * 8
         let clip = inner.contentView
         var next = clip.bounds
         next.origin.y += delta
@@ -230,7 +233,7 @@ final class Card: FlippedView {
     private func drawShortcut(_ number: Int) {
         let badge = NSRect(x: bounds.width - 51, y: floor(bounds.midY - 12), width: 36, height: 24)
         let path = NSBezierPath(roundedRect: badge, xRadius: 5, yRadius: 5)
-        let tint = selected ? Self.accent(dark) : NSColor.labelColor
+        let tint = selected ? accent.tint(dark: dark) : NSColor.labelColor
         tint.withAlphaComponent(selected ? 0.10 : 0.04).setFill()
         path.fill()
         tint.withAlphaComponent(selected ? 0.24 : 0.11).setStroke()
@@ -261,7 +264,7 @@ final class Card: FlippedView {
             NSBezierPath(rect: textRect).addClip()
             let text = NSAttributedString(string: progress == 0 ? singleLine : entry.preview, attributes: attributes())
             var rect = textRect
-            if animation.active { rect.size.height = 10 * Self.line }
+            if animation.active { rect.size.height = 10 * line }
             text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             NSGraphicsContext.restoreGraphicsState()
         }

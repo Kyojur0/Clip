@@ -7,6 +7,7 @@ final class FilterStrip: FlippedView {
     private let pill = NSView()
     private let glide = LayoutMotion()
     var motion = Motion.current
+    var accent = ClipAccent.blue
     private(set) var selection: ClipFilter = .all
     var onChange: (() -> Void)?
 
@@ -61,7 +62,7 @@ final class FilterStrip: FlippedView {
 
     func updateColors() {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let accent = Card.accent(dark)
+        let accent = self.accent.tint(dark: dark)
         let regular = dark ? NSColor(white: 0.77, alpha: 1) : NSColor(white: 0.26, alpha: 1)
         pill.layer?.backgroundColor = accent.withAlphaComponent(0.14).cgColor
         for (scope, button) in zip(scopes, buttons) {

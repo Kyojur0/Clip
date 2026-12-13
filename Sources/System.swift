@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import ApplicationServices
 
-struct Shortcut: Equatable {
+struct Shortcut: Equatable, Codable {
     let code: UInt32
     let modifiers: UInt32
     let name: String
@@ -36,19 +36,12 @@ struct Shortcut: Equatable {
         self.init(code: UInt32(event.keyCode), modifiers: mask, name: label + title)
     }
 
-    static func load() -> Shortcut {
-        let prefs = UserDefaults.standard
+    static func load(from prefs: UserDefaults) -> Shortcut {
         guard let name = prefs.string(forKey: "shortcutName") else { return .standard }
         return Shortcut(code: UInt32(clamping: prefs.integer(forKey: "shortcutKey")),
                         modifiers: UInt32(clamping: prefs.integer(forKey: "shortcutMods")), name: name)
     }
 
-    func save() {
-        let prefs = UserDefaults.standard
-        prefs.set(Int(code), forKey: "shortcutKey")
-        prefs.set(Int(modifiers), forKey: "shortcutMods")
-        prefs.set(name, forKey: "shortcutName")
-    }
 }
 
 final class HotKey {
@@ -131,11 +124,11 @@ enum Placement {
         return NSRect(x: floor(x), y: floor(y), width: width, height: height)
     }
 
-    static func popup(size: NSSize, target: NSRunningApplication?) -> (rect: NSRect, pivot: CGPoint) {
+    static func popup(size: NSSize, target: NSRunningApplication?, mouseOnly: Bool) -> (rect: NSRect, pivot: CGPoint) {
         let mouse = NSEvent.mouseLocation
         let screens = NSScreen.screens
         var anchor = NSRect(origin: mouse, size: .zero)
-        if !UserDefaults.standard.bool(forKey: "mouseOnly"), let target, let primary = screens.first,
+        if !mouseOnly, let target, let primary = screens.first,
            let caret = caret(pid: target.processIdentifier, desktopTop: primary.frame.maxY),
            screens.contains(where: { $0.frame.contains(NSPoint(x: caret.minX, y: caret.midY)) }) {
             anchor = caret

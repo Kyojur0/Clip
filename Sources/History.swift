@@ -11,7 +11,8 @@ struct Snapshot {
     var extras: [PasteType: Data] = [:]
     var image: (type: PasteType, data: Data)?
 
-    static func read(_ board: NSPasteboard) -> Snapshot? {
+    static func read(_ board: NSPasteboard, policy: CapturePolicy = CapturePolicy()) -> Snapshot? {
+        guard policy.enabled else { return nil }
         guard let item = board.pasteboardItems?.first else { return nil }
         let types = Set(item.types)
         guard !types.contains(.fileURL) else { return nil }
@@ -22,11 +23,13 @@ struct Snapshot {
         // Some browsers include an image URL when copying an image.
         if string?.isEmpty != false || string == item.string(forType: .URL) {
             for type in imageTypes where types.contains(type) {
+                guard policy.images else { return nil }
                 if let bytes = item.data(forType: type), !bytes.isEmpty {
                     return Snapshot(image: (type, bytes))
                 }
             }
         }
+        guard policy.text || policy.links else { return nil }
         var formats = [PasteType: Data]()
         for type: PasteType in [.rtf, .html, .URL, .init("public.url-name")] where types.contains(type) {
             formats[type] = item.data(forType: type)
@@ -130,6 +133,8 @@ final class History {
     var changed: (() -> Void)?
     private let worker = DispatchQueue(label: "clip.prepare", qos: .userInitiated)
     private let board: NSPasteboard
+    private(set) var limit = 100
+    private var policy = CapturePolicy()
     private var serial = 0
     private var generation = 0
     private var lastChange = -1
@@ -138,6 +143,20 @@ final class History {
     init(board: NSPasteboard = .general) {
         self.board = board
         lastChange = board.changeCount
+    }
+
+    func configure(_ preferences: ClipPreferences) {
+        if policy != preferences.capture {
+            generation += 1
+            // Never backfill a disabled interval after capture is turned back on.
+            lastChange = board.changeCount
+            policy = preferences.capture
+        }
+        limit = max(1, min(500, preferences.limit))
+        if entries.count > limit {
+            entries.removeLast(entries.count - limit)
+            changed?()
+        }
     }
 
     func start() {
@@ -153,21 +172,22 @@ final class History {
         let count = board.changeCount
         guard count != lastChange else { return }
         lastChange = count
+        guard policy.enabled else { return }
         let epoch = generation
         let copiedAt = Date()
-        guard let data = Snapshot.read(board), board.changeCount == count else { return }
+        guard let data = Snapshot.read(board, policy: policy), board.changeCount == count else { return }
         serial += 1
         let order = serial
         // Immediate text copies must already be selectable on the very next hotkey event.
         if let text = data.text, text.utf8.count <= 32_768 {
-            if let entry = Entry(data, copiedAt: copiedAt) { accept(entry, order: order) }
+            if let entry = Entry(data, copiedAt: copiedAt), policy.includes(entry) { accept(entry, order: order) }
             return
         }
         worker.async {
             autoreleasepool {
                 guard let entry = Entry(data, copiedAt: copiedAt) else { return }
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, self.generation == epoch else { return }
+                    guard let self, self.generation == epoch, self.policy.includes(entry) else { return }
                     self.accept(entry, order: order)
                 }
             }
@@ -187,9 +207,9 @@ final class History {
         }
         entry.sequence = order
         let position = entries.firstIndex { $0.sequence < order } ?? entries.endIndex
-        guard position < 100 else { return }
+        guard position < limit else { return }
         entries.insert(entry, at: position)
-        if entries.count > 100 { entries.removeLast() }
+        if entries.count > limit { entries.removeLast() }
         changed?()
     }
 

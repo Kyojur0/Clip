@@ -6,14 +6,14 @@ struct Motion {
     static let standard = 212
     let factor: Double
 
-    init(milliseconds: Int, reduce: Bool) {
+    let spring: Spring
+
+    init(milliseconds: Int, reduce: Bool, spring: Spring = .natural) {
+        self.spring = spring
         factor = reduce ? 0 : Double(max(0, min(milliseconds, 320))) / Double(Self.standard)
     }
 
-    static var current: Motion {
-        let saved = UserDefaults.standard.object(forKey: "duration") as? Int
-        return Motion(milliseconds: saved ?? standard, reduce: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-    }
+    static var current: Motion { ClipPreferences.load().motion }
 
     var opening: Double { 0.212 * factor }
     var closing: Double { 0.115 * factor }
@@ -45,7 +45,7 @@ struct Motion {
             opacity.fromValue = 1
             opacity.toValue = 0
         } else {
-            shape.values = [transform(0.944, 6), transform(1.006, -0.65), transform(1, 0)]
+            shape.values = [transform(0.944, 6), transform(spring.peak, spring == .soft ? 0 : -0.65), transform(1, 0)]
             shape.keyTimes = [0, 0.72, 1]
             shape.timingFunctions = [CAMediaTimingFunction(controlPoints: 0.22, 0.78, 0.28, 1),
                                      CAMediaTimingFunction(name: .easeInEaseOut)]
@@ -94,12 +94,16 @@ struct Motion {
 /// runs during a transition and can be interrupted at the current frame.
 final class LayoutMotion: NSObject {
     private var link: CADisplayLink?
+    private var watchdog: Timer?
+    private var lastFrame: CFTimeInterval = 0
     private var update: ((CGFloat) -> Void)?
     private var start: CFTimeInterval = 0
     private var duration: TimeInterval = 0
     var active: Bool { link != nil }
 
     func stop() {
+        watchdog?.invalidate()
+        watchdog = nil
         link?.invalidate()
         link = nil
         update = nil
@@ -114,10 +118,28 @@ final class LayoutMotion: NSObject {
         let driver = view.displayLink(target: self, selector: #selector(step(_:)))
         link = driver
         driver.add(to: .main, forMode: .common)
+        // A newly ordered or occluded panel can miss display callbacks. Keep
+        // layout moving in that interval and always deliver the final frame.
+        lastFrame = start
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
+            guard let self, self.watchdog === timer else { timer.invalidate(); return }
+            let now = CACurrentMediaTime()
+            if now - self.lastFrame > 0.032 || now - self.start >= self.duration {
+                self.render(at: now)
+            }
+        }
+        watchdog = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     @objc private func step(_ driver: CADisplayLink) {
-        let t = min(1, max(0, (CACurrentMediaTime() - start) / duration))
+        guard driver === link else { return }
+        lastFrame = CACurrentMediaTime()
+        render(at: lastFrame)
+    }
+
+    private func render(at time: CFTimeInterval) {
+        let t = min(1, max(0, (time - start) / duration))
         let render = update
         if t >= 1 { stop() }
         render?(1 - pow(1 - t, 4))
