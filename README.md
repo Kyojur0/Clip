@@ -30,7 +30,7 @@ The **All** list uses rounded rows with character counts, link domains or image 
 
 **Discover** opens with animated category covers. Select a category or start typing. Suggestions appear above the results as you type. Star a GIF to add it to **Favourites**. **Recent** lists up to 30 picks. Both lists keep references in memory for this session and clear on quit.
 
-Press **⌥V** and then **Shift-Tab** to jump straight to GIFs. Clip starts with 15 original animated samples generated locally at build time. Try **cat crying**, browse categories, or scroll vertically. Use the arrows and Return, or click a GIF to paste it. With direct paste off, use ⌘V after choosing. Some apps only accept a still image or a link.
+Press **⌥V** and then **Shift-Tab** to jump straight to GIFs. Clip starts with 15 original animated samples generated locally at build time. Try **cat crying**, browse categories, or scroll vertically. Use the arrows and Return, or click a GIF to paste it. With direct paste off, use ⌘V after choosing. Some apps only accept a still image or a link. When opened over Codex desktop, the GIF picker pastes the original online GIF link as text. Inline playback depends on the chat client. For offline GIFs in Codex and single GIFs in Discord desktop, Clip hands off a temporary .gif file attachment to preserve animation. The file is removed after 10 minutes or on normal quit. Send the attachment before it expires, or pick the GIF again. Shift-Return still pastes the online link.
 
 For live search, choose **Set up online GIFs…** in the picker or **Settings → Advanced → Online GIFs**. Create a platform under **API Keys** in the [KLIPY Partner Panel](https://partner.klipy.com/) and enter the app key in Clip. [KLIPY’s quickstart](https://docs.klipy.com/) describes testing limits and production approval. A copied key can appear in clipboard managers like any other text. Keep it out of source control and clear sensitive copies after setup.
 
@@ -67,7 +67,7 @@ The default opening time is 212 ms. The **Opening** slider scales the other tran
 
 - Choose **Enable Direct Paste…** from the menu bar and allow Clip in **System Settings → Privacy & Security → Accessibility**. This also lets Clip find the text cursor in apps that provide its position. Without that permission, selecting an item copies it and you can paste it with **⌘V**.
 - If macOS asks about pasteboard access, allow it for Clip to collect new copies. If the shortcut is already taken, choose another in Settings.
-- This is a locally signed build. If you move or rebuild it, macOS may need you to grant Accessibility again.
+- The build uses a local code-signing identity named **Clip Local Code Signing** when available. You can also set **CLIP_SIGN_IDENTITY** to a signing certificate fingerprint. Reuse the same identity for upgrades. The first change of identity can require fresh Accessibility and Keychain approval. Without a certificate, new installations use ad hoc signing and may require approval after each rebuild.
 
 ## Local history
 

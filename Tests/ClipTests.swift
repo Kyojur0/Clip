@@ -438,6 +438,22 @@ enum ClipChecks {
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         check(instant.entries.isEmpty, "clear cancels outstanding work")
         print(String(format: "First show() including capture and window order %.2f ms (not display latency)", openTime))
+        func decision(_ front: pid_t?, unchanged: Bool = true, panel: Bool = false, busy: Bool = false,
+                      expired: Bool = false) -> DirectPaste.Decision {
+            DirectPaste.decision(target: 10, front: front, own: 11, unchanged: unchanged,
+                                 panelOpen: panel, busy: busy, expired: expired)
+        }
+        check(decision(11) == .wait && decision(nil) == .wait, "wait for focus restoration")
+        check(decision(10, busy: true) == .wait, "wait for click or modifiers to release")
+        check(decision(10) == .post, "original target ready")
+        check(decision(12) == .cancel, "never paste into another app")
+        check(decision(10, unchanged: false) == .cancel, "cancel on new copy")
+        check(decision(10, panel: true) == .cancel, "cancel on popup reopen")
+        check(decision(10, expired: true) == .cancel, "delayed paste expires")
+        let pair = DirectPaste.events()!
+        check(pair.0.type == .keyDown && pair.1.type == .keyUp && pair.0.flags == .maskCommand &&
+              pair.1.flags == .maskCommand && pair.0.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_ANSI_V),
+              "create one Command-V pair without posting it")
         pickerTests()
         gifTests()
         settingsTests()

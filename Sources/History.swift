@@ -18,13 +18,17 @@ struct Snapshot {
         guard !types.contains(.fileURL) else { return nil }
 
         let string = item.string(forType: .string) ?? item.string(forType: .URL)
-        let imageTypes = [PasteType.png, PasteType("public.jpeg"), PasteType("public.heic"),
-                          PasteType.tiff, PasteType("com.compuserve.gif"), PasteType("org.webmproject.webp")]
+        let imageTypes = [GIFHandoff.gif, PasteType.png, PasteType("public.jpeg"), PasteType("public.heic"),
+                          PasteType.tiff, PasteType("org.webmproject.webp")]
         // Some browsers include an image URL when copying an image.
         if string?.isEmpty != false || string == item.string(forType: .URL) {
             for type in imageTypes where types.contains(type) {
                 guard policy.images else { return nil }
                 if let bytes = item.data(forType: type), !bytes.isEmpty {
+                    if type == GIFHandoff.gif {
+                        guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+                              CGImageSourceGetType(source) as String? == UTType.gif.identifier else { continue }
+                    }
                     return Snapshot(image: (type, bytes))
                 }
             }
@@ -135,6 +139,7 @@ final class History {
     var changed: (() -> Void)?
     private let worker = DispatchQueue(label: "clip.prepare", qos: .userInitiated)
     private let board: NSPasteboard
+    let gifHandoff = GIFHandoff()
     private(set) var limit = 100
     private var policy = CapturePolicy()
     private var serial = 0
@@ -226,8 +231,13 @@ final class History {
         changed?()
     }
 
-    func select(_ entry: Entry, plain: Bool) -> Bool {
-        guard entry.data.write(board, plain: plain) else { return false }
+    func select(_ entry: Entry, plain: Bool, destinationID: String? = nil) -> Bool {
+        if let image = entry.data.image, image.type == GIFHandoff.gif,
+           GIFHandoff.acceptsFiles(destinationID) {
+            guard gifHandoff.write(image.data, to: board) else { return false }
+        } else {
+            guard entry.data.write(board, plain: plain) else { return false }
+        }
         lastChange = board.changeCount
         // Keep the original rich version, including after a one-off plain paste.
         if !entry.transient { insert(entry) }

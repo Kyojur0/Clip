@@ -61,6 +61,7 @@ final class Popup: NSPanel {
         if isVisible { return }
         exitPanel.finish()
         destination = target
+        panel.gifs.preferOnlineLink = GIFHandoff.prefersLink(target?.bundleIdentifier)
         history.capture()
         let position = Placement.popup(size: Self.size, target: target, mouseOnly: panel.preferences.mouseOnly)
         pivot = position.pivot
@@ -88,6 +89,7 @@ final class Popup: NSPanel {
         ageTimer?.invalidate()
         ageTimer = nil
         destination = nil
+        panel.gifs.preferOnlineLink = false
         if isVisible {
             if panel.motion.closing > 0 { exitPanel.play(panel.body, pivot: pivot, motion: panel.motion) }
             orderOut(nil)

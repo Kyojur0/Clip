@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import OSLog
 
 #if !CLIP_TEST
 @main
@@ -10,6 +11,7 @@ final class ClipApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var popup = Popup(history: history, preferences: preferences)
     private let hotkey = HotKey()
     private var settings: SettingsWindow?
+    private var warnedAboutAccess = false
     private var status: NSStatusItem!
     private var shortcutItem: NSMenuItem!
     private var accessItem: NSMenuItem!
@@ -53,19 +55,20 @@ final class ClipApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.settings?.configureGIFs()
         }
         popup.onPick = { [weak self] entry, plain, destination in
-            guard let self, self.history.select(entry, plain: plain) else { NSSound.beep(); return }
+            guard let self, self.history.select(entry, plain: plain, destinationID: destination?.bundleIdentifier) else { NSSound.beep(); return }
             guard self.preferences.directPaste else { return }
-            if AXIsProcessTrusted() {
-                DirectPaste.send(to: destination, changeCount: NSPasteboard.general.changeCount)
-            } else if !UserDefaults.standard.bool(forKey: "explainedAccess") {
-                UserDefaults.standard.set(true, forKey: "explainedAccess")
-                DispatchQueue.main.async { self.explainAccess() }
-            }
+            guard DirectPaste.authorized else { self.accessMissing(); return }
+            self.warnedAboutAccess = false
+            DirectPaste.send(to: destination, changeCount: NSPasteboard.general.changeCount,
+                panelOpen: { [weak self] in self?.popup.isVisible ?? true },
+                denied: { [weak self] in self?.accessMissing() })
         }
         history.configure(preferences)
         let success = hotkey.set(preferences.shortcut)
         updateMenu()
         history.start()
+        let ready = DirectPaste.authorized
+        Logger(subsystem: "local.cutiegpt.Clip", category: "Paste").notice("Direct paste authorized: \(ready, privacy: .public)")
         if !success { openSettings() }
     }
 
@@ -74,7 +77,9 @@ final class ClipApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let key = hotkey.current.map { "    " + $0.name } ?? ""
         shortcutItem.title = "Show Clipboard" + key
         status.button?.toolTip = "Clip" + key
-        accessItem.isHidden = AXIsProcessTrusted() || !preferences.directPaste
+        let enabled = DirectPaste.authorized
+        if enabled { warnedAboutAccess = false }
+        accessItem.isHidden = enabled || !preferences.directPaste
     }
 
     func applicationDidBecomeActive(_ notification: Notification) { settings?.updateAccess() }
@@ -119,16 +124,29 @@ final class ClipApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings?.showSettings()
     }
 
+    private func accessMissing() {
+        guard !warnedAboutAccess else { return }
+        warnedAboutAccess = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !DirectPaste.authorized else { return }
+            self.explainAccess()
+        }
+    }
+
     private func explainAccess() {
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "Copied to the clipboard"
-        alert.informativeText = "Press ⌘V to paste. For automatic pasting and placement at the text cursor, allow Clip in System Settings → Privacy & Security → Accessibility."
+        alert.messageText = "Copied. Direct paste needs permission."
+        alert.informativeText = "Press ⌘V to paste this item. To paste automatically, allow this copy of Clip in Privacy & Security → Accessibility. If Clip is already listed, remove the old entry and add the current app."
         alert.addButton(withTitle: "Enable Direct Paste…")
         alert.addButton(withTitle: "Keep Copying Only")
         let enable = alert.runModal() == .alertFirstButtonReturn
         NSApp.hide(nil)
         if enable { enablePaste() }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        history.gifHandoff.cleanUp()
     }
 
     @objc private func quit() { NSApp.terminate(nil) }

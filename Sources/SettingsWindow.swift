@@ -396,8 +396,6 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         reset.contentTintColor = .secondaryLabelColor
         finish()
         updateAccess()
-        pasteHint.stringValue = (p.directPaste ? "Choosing a clip pastes it directly." : "Choosing a clip copies it for manual pasting.")
-            + (p.preferPlain ? " Hold Shift for original formatting." : " Hold Shift for plain text.")
         springHint.stringValue = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ?
             "Reduce Motion is enabled in macOS." :
             (p.animations ? "Use Replay to compare opening speeds." : "Opening and selection are instant.")
@@ -458,7 +456,13 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
     @objc private func enableAccess() { DirectPaste.requestAccess() }
 
     func updateAccess() {
-        let enabled = AXIsProcessTrusted()
+        let enabled = DirectPaste.authorized
+        if preferences.directPaste && !enabled {
+            pasteHint.stringValue = "Copy only until you allow Clip in Accessibility. Press ⌘V to paste manually."
+        } else {
+            pasteHint.stringValue = (preferences.directPaste ? "Choosing a clip pastes it directly." : "Choosing a clip copies it for manual pasting.")
+                + (preferences.preferPlain ? " Hold Shift for original formatting." : " Hold Shift for plain text.")
+        }
         access.title = enabled ? "Enabled" : "Allow…"
         access.isEnabled = !enabled
     }

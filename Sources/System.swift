@@ -142,29 +142,69 @@ enum Placement {
 }
 
 enum DirectPaste {
+    // Check the running app, not a saved preference from a previous build.
+    static var authorized: Bool { AXIsProcessTrusted() && CGPreflightPostEventAccess() }
+
     static func requestAccess() {
         if !AXIsProcessTrusted() {
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        } else if !CGPreflightPostEventAccess() {
+            _ = CGRequestPostEventAccess()
+        }
+        if !authorized, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
         }
     }
 
-    // The nonactivating panel leaves the destination app in front.
-    // Never send a delayed paste into a different app or after a new copy.
-    static func send(to destination: NSRunningApplication?, changeCount: Int) {
-        guard AXIsProcessTrusted(), let destination,
-              destination.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.025) {
-            guard !destination.isTerminated,
-                  NSWorkspace.shared.frontmostApplication?.processIdentifier == destination.processIdentifier,
-                  NSPasteboard.general.changeCount == changeCount,
-                  let source = CGEventSource(stateID: .privateState),
-                  let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
-                  let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false) else { return }
-            down.flags = .maskCommand
-            up.flags = .maskCommand
-            down.postToPid(destination.processIdentifier)
-            up.postToPid(destination.processIdentifier)
+    enum Decision { case wait, cancel, post }
+
+    static func decision(target: pid_t, front: pid_t?, own: pid_t, unchanged: Bool,
+                         panelOpen: Bool, busy: Bool, expired: Bool) -> Decision {
+        guard target != own, unchanged, !panelOpen, !expired else { return .cancel }
+        // During dismissal macOS can briefly report Clip or no foreground app.
+        if let front, front != own && front != target { return .cancel }
+        return front == target && !busy ? .post : .wait
+    }
+
+    static func events() -> (CGEvent, CGEvent)? {
+        guard let source = CGEventSource(stateID: .privateState),
+              let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
+        else { return nil }
+        down.flags = .maskCommand
+        up.flags = .maskCommand
+        return (down, up)
+    }
+
+    // Retry readiness only. A posted command must never be sent twice.
+    static func send(to destination: NSRunningApplication?, changeCount: Int,
+                     panelOpen: @escaping () -> Bool, denied: @escaping () -> Void) {
+        guard let destination else { return }
+        let target = destination.processIdentifier
+        let deadline = ProcessInfo.processInfo.systemUptime + 0.45
+        func attempt() {
+            guard !destination.isTerminated else { return }
+            let busy = NSEvent.pressedMouseButtons != 0 ||
+                !NSEvent.modifierFlags.intersection([.control, .option, .shift, .command]).isEmpty
+            let next = decision(target: target, front: NSWorkspace.shared.frontmostApplication?.processIdentifier,
+                                own: ProcessInfo.processInfo.processIdentifier,
+                                unchanged: NSPasteboard.general.changeCount == changeCount,
+                                panelOpen: panelOpen(), busy: busy,
+                                expired: ProcessInfo.processInfo.systemUptime >= deadline)
+            switch next {
+            case .cancel: return
+            case .wait:
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.015, execute: attempt)
+            case .post:
+                guard authorized else { denied(); return }
+                guard let (down, up) = events(), !panelOpen(),
+                      NSPasteboard.general.changeCount == changeCount,
+                      NSWorkspace.shared.frontmostApplication?.processIdentifier == target else { return }
+                down.postToPid(target)
+                up.postToPid(target)
+            }
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04, execute: attempt)
     }
 }

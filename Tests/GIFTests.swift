@@ -3,6 +3,7 @@ import ImageIO
 
 extension ClipChecks {
   static func gifTests() {
+    gifHandoffTests()
     let client = KLIPY(key: "test")
     check(client.request(query: "").path == "/v2/featured", "KLIPY trending route")
     let req = client.request(query: "cat + dog & 💕", position: "A+B")
@@ -135,6 +136,21 @@ extension ClipChecks {
       "network fixture pasted as GIF")
     panel.show(for: nil)
     view.tabs.choose(.gifs, animate: false)
+    panel.dismiss()
+    check(GIFHandoff.prefersLink("com.openai.codex") && !GIFHandoff.prefersLink("com.hnc.Discord"), "route links for Codex only")
+    panel.show(for:nil)
+    view.gifs.preferOnlineLink = true
+    view.tabs.choose(.gifs,animate:false)
+    panel.sendEvent(event(36,""))
+    wait(0.45)
+    panel.sendEvent(event(36,""))
+    wait(0.3)
+    check(board.string(forType:.string)=="https://static.klipy.com/first.gif?test=1" &&
+          board.data(forType:.png)==nil && board.data(forType:GIFHandoff.gif)==nil &&
+          board.string(forType:.fileURL)==nil,"Codex Return supplies the original URL only")
+    check(!view.gifs.preferOnlineLink,"reset GIF mode on dismissal")
+    panel.show(for:nil)
+    view.tabs.choose(.gifs,animate:false)
     view.gifs.search("limit")
     wait(0.55)
     check(
@@ -184,4 +200,45 @@ final class GIFTestTransport: URLProtocol {
     client?.urlProtocol(self, didLoad: data)
     client?.urlProtocolDidFinishLoading(self)
   }
+}
+
+extension ClipChecks {
+    static func gifHandoffTests() {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let gif = try! Data(contentsOf: GIFItem.samples("")[0].full)
+        let png = NSBitmapImageRep(data: gif)!.representation(using: .png, properties: [:])!
+        let both = NSPasteboardItem()
+        both.setData(png, forType: .png)
+        both.setData(gif, forType: GIFHandoff.gif)
+        board.writeObjects([both])
+        check(Snapshot.read(board)?.image?.data == gif, "animated GIF beats PNG preview")
+        let history = History(board: board)
+        let entry = Entry(Snapshot(image: (GIFHandoff.gif, gif)), transient: true)!
+        let discord = "com.hnc.Discord"
+        check(history.select(entry, plain: false, destinationID: discord), "Discord GIF handoff")
+        let fileString = board.string(forType: .fileURL)!
+        let file = URL(string: fileString)!
+        check(file.isFileURL && file.pathExtension == "gif", "Discord receives a named GIF file")
+        let bytes = try! Data(contentsOf: file)
+        check(bytes == gif && CGImageSourceGetCount(CGImageSourceCreateWithData(bytes as CFData, nil)!) == 12,
+              "Discord attachment preserves exact GIF and animation")
+        check(board.data(forType: .png) == nil && board.data(forType: .tiff) == nil &&
+              board.data(forType: GIFHandoff.gif) == nil, "no competing clipboard image representations")
+        history.capture()
+        check(history.entries.isEmpty && Snapshot.read(board) == nil, "temporary paths stay out of clipboard history")
+        check(history.select(entry, plain: false, destinationID: "com.apple.TextEdit") &&
+              board.data(forType: GIFHandoff.gif) == gif, "other destinations retain standard GIF paste")
+        let link = Entry(Snapshot(text: "https://example.org/reaction.gif"), transient: true)!
+        check(history.select(link, plain: true, destinationID: discord) &&
+              board.string(forType: .string) == link.data.text, "Discord link paste stays text")
+        let still = Entry(Snapshot(image: (.png,png)))!
+        check(history.select(still, plain: false, destinationID: discord) &&
+              board.data(forType: .png) == png, "Discord still images remain PNG")
+        check(FileManager.default.fileExists(atPath: file.path), "later copies do not interrupt upload")
+        check(history.select(entry,plain:false,destinationID:"com.openai.codex") &&
+              board.string(forType:.fileURL)?.hasSuffix(".gif")==true, "Codex offline GIF file fallback")
+        history.gifHandoff.cleanUp()
+        check(!FileManager.default.fileExists(atPath: file.path), "temporary GIFs removed on cleanup")
+    }
 }

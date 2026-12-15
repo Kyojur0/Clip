@@ -130,6 +130,7 @@ final class GIFPicker: FlippedView {
   var onSetup: (() -> Void)?
   var onCategory: (() -> Void)?
   var offlineOnly = false
+  var preferOnlineLink = false
   override init(frame: NSRect) {
     super.init(frame: frame)
     for (i, title) in ["Discover", "Favourites", "Recent"].enumerated() {
@@ -236,6 +237,10 @@ final class GIFPicker: FlippedView {
       return
     }
     let verb = prefs.directPaste ? "Paste" : "Copy"
+    if preferOnlineLink && client != nil {
+      footer.stringValue = "↵  " + verb + " GIF link in Codex"
+      return
+    }
     footer.stringValue =
       client == nil
       ? "Offline samples   ·   ↵  " + verb : "↵  " + verb + " GIF     ⇧↵  " + verb + " link"
@@ -568,7 +573,8 @@ final class GIFPicker: FlippedView {
       footer.stringValue = "Links are available for online GIFs."
       return
     }
-    footer.stringValue = "Preparing GIF…"
+    let link = link || (preferOnlineLink && !item.local)
+    footer.stringValue = link ? "Preparing link…" : "Preparing GIF…"
     pasteTask = Task { [weak self] in
       let entry = try? await KLIPY.entry(item, link: link)
       guard !Task.isCancelled, let self else { return }
