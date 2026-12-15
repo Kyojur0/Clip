@@ -7,8 +7,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     let body = FlippedView()
     private let list = FlippedView()
     private let scroll = NSScrollView()
-    private let heading = NSTextField(labelWithString: "Clipboard")
-    private let count = NSTextField(labelWithString: "0")
+    private let findBackground = NSView()
     private let find = NSButton(image: NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Search")!,
                                 target: nil, action: nil)
     private let search = NSTextField()
@@ -17,8 +16,21 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     private let rowGap: CGFloat = 6
     private let sideMargin: CGFloat = 14
     private var compact: Bool { !preferences.comfortable }
-    private let listTop: CGFloat = 102
-    private var footerHeight: CGFloat { showHints ? 83 : 44 }
+    private let listTop: CGFloat = 144
+    let tabs = ClipTabs(frame:.zero)
+    let picker = CharacterPicker(frame:.zero)
+    private var picking: Bool { tabs.selected != .clipboard }
+    private let selectMode = NSButton(title:"Select",target:nil,action:nil)
+    private let transform = NSButton(title:"Aa  Transform",target:nil,action:nil)
+    private let action = NSButton(title:"Paste",target:nil,action:nil)
+    private let join = NSPopUpButton()
+    private(set) var selecting = false
+    private(set) var batch = [Entry]()
+    private(set) var sheet: TransformSheet?
+    private var pressedTransform = false
+    private var dark: Bool { effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua }
+    private var tint: NSColor { preferences.accent.tint(dark:dark) }
+    private var footerHeight: CGFloat { selecting ? 58 : showHints ? 83 : 55 }
     private let clear = NSButton(title: "Clear all", target: nil, action: nil)
     private let empty = EmptyStateView(frame: .zero)
     private let retention = NSTextField(labelWithString: "History clears when you quit Clip")
@@ -26,7 +38,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     private let details = NSTextField(labelWithString: "")
     private let age = NSTextField(labelWithString: "")
     private let separator = NSBox()
-    private let hints = ["↑↓  Navigate", "↵  Paste", "⌘1–9  Quick paste"].map { NSTextField(labelWithString: $0) }
+    private let hint = NSTextField(labelWithString: "")
     private let marker = SelectionView()
     private let glide = LayoutMotion()
     private let fixedMotion: Motion?
@@ -74,11 +86,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         body.layer?.borderWidth = 1
         shell.addSubview(body)
 
-        heading.font = .systemFont(ofSize: 18, weight: .semibold)
-        count.alignment = .center
-        count.wantsLayer = true
-        count.layer?.cornerRadius = 6
-        for label in [count, details, age, retention] + hints {
+        for label in [hint, details, age, retention] {
             label.font = .systemFont(ofSize: 13)
             label.textColor = .secondaryLabelColor
             label.maximumNumberOfLines = 1
@@ -91,8 +99,6 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         body.addSubview(clock)
         age.alignment = .right
         separator.boxType = .separator
-        hints[1].alignment = .center
-        hints[2].alignment = .right
         search.isHidden = true
         search.wantsLayer = true
         search.bezelStyle = .roundedBezel
@@ -107,13 +113,13 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         find.toolTip = "Search (⌘F)"
         clear.action = #selector(clearAll)
         clear.font = .systemFont(ofSize: 13)
+        body.addSubview(findBackground)
         for button in [find, clear] {
             button.isBordered = false
             button.contentTintColor = .secondaryLabelColor
             button.target = self
             body.addSubview(button)
         }
-        body.addSubview(heading)
         body.addSubview(separator)
         body.addSubview(search)
         strip.onChange = { [weak self] in
@@ -135,6 +141,30 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         scroll.documentView = list
         body.addSubview(scroll)
         body.addSubview(empty)
+        for view: NSView in [tabs,picker,picker.tone,selectMode,transform,action,join] {
+            body.addSubview(view)
+        }
+        picker.isHidden = true
+        picker.onChoose = { [weak self] in self?.onPick?($0,true) }
+        tabs.changed = { [weak self] _ in self?.switchTab() }
+        selectMode.action = #selector(toggleMode)
+        transform.action = #selector(openTransform)
+        action.action = #selector(commitSelection)
+        join.addItems(withTitles:["New line","Space","Comma"])
+        join.setAccessibilityLabel("Between clips")
+        for b in [selectMode, transform, action] {
+            b.isBordered = false
+            b.target = self
+            b.wantsLayer = true
+            b.layer?.cornerRadius = 8
+            b.font = .systemFont(ofSize:13, weight:.medium)
+        }
+        find.title = "Search clipboard"
+        find.imagePosition = .imageLeading
+        find.alignment = .left
+        findBackground.wantsLayer = true
+        findBackground.layer?.cornerRadius = 8
+        findBackground.layer?.borderWidth = 1
         body.addTrackingArea(NSTrackingArea(rect: .zero, options: [
             .mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect
         ], owner: self, userInfo: nil))
@@ -162,15 +192,24 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         body.layer?.borderColor = tone.withAlphaComponent(0.16).cgColor
         let muted = dark ? NSColor(srgbRed: 0.70, green: 0.71, blue: 0.76, alpha: 1)
                          : NSColor(srgbRed: 0.33, green: 0.34, blue: 0.38, alpha: 1)
-        for label in [count, details, age, retention] + hints { label.textColor = muted }
+        for label in [hint, details, age, retention] { label.textColor = muted }
         clock.contentTintColor = muted
         empty.updateColors(muted)
+        tabs.tint = tint
+        tabs.motion = motion
+        tabs.refresh()
+        findBackground.layer?.borderColor = tone.withAlphaComponent(0.12).cgColor
+        findBackground.layer?.backgroundColor = tone.withAlphaComponent(0.05).cgColor
+        for b in [selectMode,transform,action] {
+            b.contentTintColor = tint
+            b.layer?.backgroundColor = tint.withAlphaComponent(0.13).cgColor
+        }
         find.contentTintColor = muted
         clear.contentTintColor = muted
-        count.layer?.backgroundColor = tone.withAlphaComponent(0.07).cgColor
         marker.needsDisplay = true
         layoutPanel()
         strip.updateColors()
+        if picking { picker.configure(tabs.selected,tint:tint,motion:motion,direct:prefs.directPaste); picker.search(search.stringValue) }
         if cache.values.first.map({ $0.compact != compact || $0.pointSize != prefs.fontSize }) == true {
             refresh()
         } else {
@@ -182,31 +221,54 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
 
     private func layoutPanel() {
         let w = body.bounds.width, h = body.bounds.height
-        heading.frame = NSRect(x: 24, y: 17, width: 94, height: 25)
-        count.frame = NSRect(x: 124, y: 19, width: 36, height: 20)
-        find.frame = NSRect(x: 167, y: 13, width: 32, height: 32)
-        clear.frame = NSRect(x: w - 90, y: 14, width: 75, height: 30)
-        search.frame = NSRect(x: 21, y: 13, width: max(10, w - 116), height: 32)
-        strip.frame = NSRect(x: 23, y: 56, width: w - 46, height: 32)
+        tabs.frame = NSRect(x:14,y:11,width:w-28,height:42)
+        findBackground.isHidden = searching
+        find.isHidden = searching
+        let right: CGFloat = !picking || searching ? 107 : tabs.selected == .emoji ? 91 : 21
+        findBackground.frame = NSRect(x:21,y:62,width:w-21-right,height:35)
+        find.frame = findBackground.frame.insetBy(dx:9,dy:0)
+        search.frame = findBackground.frame
+        selectMode.frame = NSRect(x:w-100,y:62,width:79,height:35)
+        picker.tone.frame = NSRect(x:w-81,y:62,width:60,height:35)
+        clear.frame = NSRect(x:w-100,y:105,width:78,height:30)
+        strip.frame = NSRect(x:21,y:103,width:w-124,height:32)
+        picker.frame = NSRect(x:20,y:106,width:w-40,height:h-106)
+        picker.tone.isHidden = tabs.selected != .emoji || searching
+        picker.isHidden = !picking
+        strip.isHidden = picking
+        selectMode.isHidden = picking && !searching
+        selectMode.title = picking || selecting ? "Cancel" : "Select"
+        selectMode.setAccessibilityLabel(picking || selecting ? "Cancel" : "Select multiple clips")
+        selectMode.isEnabled = picking || selecting || !history.entries.isEmpty
+        clear.isHidden = picking || selecting || (!searching && strip.selection == .all && history.entries.isEmpty)
+        scroll.isHidden = picking || cards.isEmpty
+        empty.isHidden = picking || !cards.isEmpty
+        join.frame = NSRect(x:w-248,y:h-46,width:112,height:32)
+        transform.frame = NSRect(x:w-234,y:h-41,width:119,height:32)
+        action.frame = NSRect(x:w-106,y:h-41,width:84,height:32)
+        if !showHints || selecting {
+            transform.frame.origin.y = h-44
+            action.frame.origin.y = h-44
+        }
+        updateActions()
         let footerY = h - footerHeight
         details.frame = NSRect(x: 24, y: footerY + 11, width: w - 148, height: 19)
         age.frame = NSRect(x: w - 120, y: footerY + 11, width: 96, height: 19)
         let vacant = cards.isEmpty
-        separator.isHidden = !showHints && !vacant
-        clock.isHidden = !vacant
-        retention.isHidden = !vacant
-        details.isHidden = vacant
-        age.isHidden = vacant
+        separator.isHidden = picking || selecting || (!showHints && !vacant)
+        clock.isHidden = picking || selecting || !vacant
+        retention.isHidden = picking || selecting || !vacant
+        details.isHidden = picking || (vacant && !selecting)
+        age.isHidden = picking || selecting || vacant || !showHints
+        if selecting || !showHints { details.frame = NSRect(x:22,y:h-36,width:w-273,height:21) }
         let noteWidth = min(w - 70, ceil(retention.intrinsicContentSize.width) + 2)
         let noteX = round((w - noteWidth - 22) / 2)
         clock.frame = NSRect(x: noteX, y: h - 29, width: 14, height: 14)
         retention.frame = NSRect(x: noteX + 22, y: h - 31, width: w - noteX - 42, height: 20)
         separator.frame = NSRect(x: 24, y: h - 44, width: w - 48, height: 1)
-        let third = (w - 48) / 3
-        for (i, hint) in hints.enumerated() {
-            hint.isHidden = vacant || !showHints
-            hint.frame = NSRect(x: 24 + CGFloat(i) * third, y: h - 33, width: third, height: 18)
-        }
+        hint.isHidden = picking || selecting || vacant || !showHints
+        hint.font = .systemFont(ofSize:12)
+        hint.frame = NSRect(x:24,y:h-34,width:w-263,height:20)
         scroll.frame = NSRect(x: 0, y: listTop, width: w, height: max(1, footerY - listTop))
         empty.frame = scroll.frame
     }
@@ -223,6 +285,9 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
                 updated[id] = Card(entry: entry, width: width, compact: small, pointSize: preferences.fontSize, accent: preferences.accent)
             }
         }
+        batch.removeAll { updated[ObjectIdentifier($0)] == nil }
+        if let sheet, updated[ObjectIdentifier(sheet.source)] == nil { closeSheet() }
+        if history.entries.isEmpty { selecting = false }
         cache = updated
         filter()
     }
@@ -237,7 +302,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         hovered = nil
         glide.stop()
         cards.forEach { $0.settle() }
-        let matches = history.search(search.stringValue, scope: strip.selection)
+        let matches = history.search(picking ? "" : search.stringValue, scope: strip.selection)
         cards = matches.compactMap { cache[ObjectIdentifier($0)] }
         let shown = Set(cards.map { ObjectIdentifier($0) })
         for view in list.subviews where view !== marker && !shown.contains(ObjectIdentifier(view)) {
@@ -249,15 +314,14 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             card.selected = i == 0
             card.showShortcut(number(at: i))
         }
+        updateSelectionBadges()
         let filtered = strip.selection != .all
         scroll.isHidden = cards.isEmpty
         let state = EmptyState(scope: strip.selection, hasQuery: !search.stringValue.isEmpty)
         empty.display(cards.isEmpty ? state : nil, motion: motion)
-        count.stringValue = String(cards.count)
-        clear.isHidden = !searching && !filtered && history.entries.isEmpty
         clear.title = searching ? "Cancel" : (filtered ? "Reset" : "Clear all")
         layoutPanel()
-        for view: NSView in [heading, count, find] { view.isHidden = searching }
+
         arrange()
         scroll.contentView.scroll(to: .zero)
         scroll.reflectScrolledClipView(scroll.contentView)
@@ -278,7 +342,8 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     }
 
     func updateDetails(animated: Bool = false) {
-        details.stringValue = current?.entry.details ?? ""
+        updateActions()
+        details.stringValue = selecting ? "\(batch.count) selected" : current?.entry.details ?? ""
         age.stringValue = current?.entry.age() ?? ""
         if animated {
             motion.reveal(details)
@@ -304,7 +369,10 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         updateModifiers([])
         empty.resetMotion()
         shell.layer?.removeAnimation(forKey: "clip.presentation")
-        closeSearch()
+        closeSheet()
+        selecting = false
+        batch.removeAll()
+        if picking { tabs.choose(.clipboard,animate:false) } else { closeSearch() }
     }
 
     func simulateHover(completion: @escaping () -> Void) {
@@ -323,7 +391,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     @objc private func beginSearch() {
         guard !searching else { return }
         search.isHidden = false
-        filter()
+        if picking { layoutPanel() } else { filter() }
         window?.makeFirstResponder(search)
         motion.reveal(search, searchField: true)
     }
@@ -335,11 +403,12 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             search.stringValue = ""
         }
         strip.reset()
-        filter()
+        if picking { picker.search(""); layoutPanel() } else { filter() }
     }
 
     func controlTextDidChange(_ notification: Notification) {
-        if searching { filter() }
+        guard searching else { return }
+        if picking { picker.search(search.stringValue) } else { filter() }
     }
 
     @objc private func clearAll() {
@@ -349,6 +418,13 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     }
 
     private func pick(_ card: Card, plain: Bool) {
+        if selecting {
+            if let i = batch.firstIndex(where: { $0 === card.entry }) { batch.remove(at:i) }
+            else { batch.append(card.entry) }
+            updateSelectionBadges()
+            updateDetails()
+            return
+        }
         onPick?(card.entry, preferences.preferPlain != plain)
     }
 
@@ -402,7 +478,8 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        guard window?.isVisible == true else { return }
+        guard window?.isVisible == true, sheet == nil else { return }
+        if picking { picker.hover(event.locationInWindow); return }
         if !empty.isHidden {
             empty.hover(empty.bounds.contains(empty.convert(event.locationInWindow, from: nil)), motion: motion)
             return
@@ -413,7 +490,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         guard let current = card(at: event.locationInWindow), let i = cards.firstIndex(of: current) else { return }
         hovered = current
         select(i, reveal: false)
-        guard current.canExpand && preferences.hover else { return }
+        guard !selecting && current.canExpand && preferences.hover else { return }
         let timer = Timer(timeInterval: Double(preferences.hoverDelay) / 1000, repeats: false) { [weak self, weak current] _ in
             guard let self, let current, self.hovered === current,
                   let window = self.window, window.isVisible, self.pressed == nil, self.card(at: self.pointerLocation(window)) === current else { return }
@@ -436,16 +513,15 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         commandDown = flags.contains(.command)
         for (i, card) in cards.prefix(9).enumerated() { card.showShortcut(number(at: i)) }
         let shift = flags.contains(.shift)
-        hints[1].stringValue = preferences.directPaste ? "↵  Paste" : "↵  Copy"
         let alternate = preferences.preferPlain ? "⇧↵  Original" : "⇧↵  Plain text"
-        let quick = preferences.directPaste ? "⌘1–9  Quick paste" : "⌘1–9  Quick copy"
-        hints[2].stringValue = shift || preferences.numbers == .off ? alternate : quick
+        let quick = preferences.directPaste ? "⌘1–9  Paste" : "⌘1–9  Copy"
+        hint.stringValue = "↑↓  Navigate    " + (shift || preferences.numbers == .off ? alternate : quick)
     }
 
     // AppKit can route Command combinations through key equivalents before
     // sendEvent, including when the search field editor is first responder.
     func quickPaste(_ event: NSEvent) -> Bool {
-        guard preferences.numbers != .off, event.modifierFlags.contains(.command),
+        guard !picking, sheet == nil, preferences.numbers != .off, event.modifierFlags.contains(.command),
               event.modifierFlags.intersection([.control, .option, .shift]).isEmpty else { return false }
         let digits = event.charactersIgnoringModifiers ?? ""
         let base = event.characters(byApplyingModifiers: []) ?? ""
@@ -463,6 +539,11 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     var editingQuery: Bool { search.currentEditor() != nil }
 
     func consume(_ event: NSEvent) -> Bool {
+        if let sheet {
+            if event.type == .keyDown { sheet.handle(event.keyCode); return true }
+            return false
+        }
+        if picking && event.type != .keyDown && event.type != .mouseMoved { return false }
         switch event.type {
         case .flagsChanged:
             updateModifiers(event.modifierFlags)
@@ -475,6 +556,8 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             if let card = card(at: event.locationInWindow),
                !(window?.contentView?.hitTest(event.locationInWindow) is NSScroller) {
                 pending?.invalidate()
+                pressedTransform = !selecting && card.entry.data.text != nil &&
+                    card.transformRect.contains(card.convert(event.locationInWindow,from:nil))
                 pressed = card
                 return true
             }
@@ -482,7 +565,12 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             if let pressed {
                 self.pressed = nil
                 if pressed === card(at: event.locationInWindow) {
-                    pick(pressed, plain: event.modifierFlags.contains(.shift))
+                    if let i = cards.firstIndex(of:pressed) { select(i,reveal:false) }
+                    if pressedTransform { openTransform() }
+                    else {
+                        if !selecting && event.modifierFlags.contains(.command) { toggleMode() }
+                        pick(pressed, plain:event.modifierFlags.contains(.shift))
+                    }
                 }
                 return true
             }
@@ -502,11 +590,27 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             return true
         }
         let shift = event.modifierFlags.contains(.shift)
+        if event.keyCode == 48 {
+            let all = ClipTab.allCases
+            let i = all.firstIndex(of:tabs.selected) ?? 0
+            tabs.choose(all[(i + (shift ? all.count-1 : 1)) % all.count])
+            return true
+        }
+        if picking {
+            if event.keyCode == 53 {
+                if searching { closeSearch() } else { onCancel?() }
+                return true
+            }
+            if searching && [123,124].contains(event.keyCode) { return false }
+            if picker.navigate(event.keyCode) { return true }
+            if !searching && [49,51,117].contains(event.keyCode) { return true }
+        }
         switch event.keyCode {
         case 53:
-            if searching || strip.selection != .all { closeSearch() } else { onCancel?() }
+            if selecting { toggleMode() } else if searching || strip.selection != .all { closeSearch() } else { onCancel?() }
         case 36, 76:
-            if let current { pick(current, plain: shift) }
+            if selecting { if !batch.isEmpty { commitSelection() } }
+            else if let current { pick(current, plain: shift) }
         case 125, 126:
             collapse()
             select(index + (event.keyCode == 125 ? 1 : -1), reveal: true)
@@ -514,6 +618,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             expanded?.scrollText(down: event.keyCode == 121)
         case 49 where !searching:
             guard let card = current else { return true }
+            if selecting { pick(card,plain:false);return true }
             let wasExpanded = expanded != nil
             collapse()
             if !wasExpanded { expand(card, reveal: true) }
@@ -522,9 +627,9 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
                 if search.currentEditor() != nil { return false }
                 if !search.stringValue.isEmpty {
                     search.stringValue.removeLast()
-                    filter()
+                    if picking { picker.search(search.stringValue) } else { filter() }
                 }
-            } else if let current, !event.isARepeat {
+            } else if !selecting, let current, !event.isARepeat {
                 let old = index
                 history.remove(current.entry)
                 select(min(old, cards.count - 1), reveal: true)
@@ -537,8 +642,83 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             if !searching { beginSearch() }
             search.stringValue += string
             search.currentEditor()?.selectedRange = NSRange(location: search.stringValue.utf16.count, length: 0)
-            filter()
+            if picking { picker.search(search.stringValue) } else { filter() }
         }
         return true
+    }
+}
+
+extension ClipboardView {
+    private func switchTab() {
+        collapse()
+        pressed = nil
+        window?.makeFirstResponder(nil)
+        search.isHidden = true
+        search.stringValue = ""
+        let prompt = "Search " + tabs.selected.rawValue.lowercased()
+        search.placeholderString = prompt
+        search.setAccessibilityLabel(prompt)
+        find.title = prompt
+        strip.reset()
+        filter()
+        if picking {
+            picker.configure(tabs.selected,tint:tint,motion:motion,direct:preferences.directPaste)
+        }
+        if window?.isVisible == true { motion.reveal(picking ? picker : scroll) }
+    }
+
+    @objc private func toggleMode() {
+        if picking { closeSearch();return }
+        selecting.toggle()
+        batch.removeAll()
+        collapse()
+        layoutPanel()
+        updateSelectionBadges()
+        updateDetails()
+        arrange()
+    }
+
+    private func updateActions() {
+        let verb = preferences.directPaste ? "Paste" : "Copy"
+        action.title = selecting ? "\(verb) \(batch.count)" : "↵  " + verb
+        action.isHidden = picking || (!selecting && cards.isEmpty)
+        action.isEnabled = !selecting || !batch.isEmpty
+        transform.isHidden = picking || selecting || current?.entry.data.text == nil
+        join.isHidden = picking || !selecting
+    }
+
+    private func updateSelectionBadges() {
+        let order = Dictionary(uniqueKeysWithValues: batch.enumerated().map { (ObjectIdentifier($0.element), $0.offset+1) })
+        for card in cards {
+            let n = selecting ? order[ObjectIdentifier(card.entry)] ?? 0 : nil
+            if card.selectionOrder != n { card.selectionOrder = n }
+        }
+    }
+
+    @objc private func commitSelection() {
+        if selecting {
+            let format = ClipJoin(rawValue:join.indexOfSelectedItem) ?? .line
+            guard let result = format.compose(batch,plain:preferences.preferPlain) else { NSSound.beep();return }
+            onPick?(result,batch.count == 1 && preferences.preferPlain)
+        } else if let current { pick(current,plain:false) }
+    }
+
+    @objc private func openTransform() {
+        guard let entry = current?.entry, entry.data.text != nil, sheet == nil else { return }
+        collapse()
+        window?.makeFirstResponder(nil)
+        let panel = TransformSheet(frame:body.bounds,entry:entry,tint:tint,dark:dark,paste:preferences.directPaste)
+        panel.finish = { [weak self] result in
+            self?.closeSheet()
+            if let result { self?.onPick?(result,true) }
+        }
+        sheet = panel
+        body.addSubview(panel)
+        motion.reveal(panel)
+    }
+
+    private func closeSheet() {
+        sheet?.removeFromSuperview()
+        sheet = nil
     }
 }

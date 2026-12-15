@@ -438,6 +438,7 @@ enum ClipChecks {
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         check(instant.entries.isEmpty, "clear cancels outstanding work")
         print(String(format: "First show() including capture and window order %.2f ms (not display latency)", openTime))
+        pickerTests()
         settingsTests()
         print("PASS \(count) checks. Synthetic data only.")
     }

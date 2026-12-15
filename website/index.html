@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#020203" />
+    <title>Clip — Clipboard history for Mac</title>
+    <meta
+      name="description"
+      content="Press Option V to bring back text, links and screenshots at your cursor. Try Clip for Mac with a sample clipboard. History stays on your Mac and clears on quit."
+    />
+    <link rel="icon" type="image/png" href="./clip.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./clip.js"></script>
+  </head>
+  <body>
+    <!-- Icons from Lucide 0.468.0. See lucide-LICENSE.txt. -->
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      style="position: absolute"
+      aria-hidden="true"
+    >
+      <symbol id="icon-copy" viewBox="0 0 24 24">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+      </symbol>
+      <symbol id="icon-arrow-up-right" viewBox="0 0 24 24">
+        <path d="M7 7h10v10" />
+        <path d="M7 17 17 7" />
+      </symbol>
+      <symbol id="icon-menu" viewBox="0 0 24 24">
+        <line x1="4" x2="20" y1="12" y2="12" />
+        <line x1="4" x2="20" y1="6" y2="6" />
+        <line x1="4" x2="20" y1="18" y2="18" />
+      </symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24">
+        <polygon points="6 3 20 12 6 21 6 3" />
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol id="icon-mouse-pointer-2" viewBox="0 0 24 24">
+        <path
+          d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"
+        />
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </symbol>
+      <symbol id="icon-align-left" viewBox="0 0 24 24">
+        <path d="M15 12H3" />
+        <path d="M17 18H3" />
+        <path d="M21 6H3" />
+      </symbol>
+      <symbol id="icon-link" viewBox="0 0 24 24">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </symbol>
+      <symbol id="icon-image" viewBox="0 0 24 24">
+        <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+        <circle cx="9" cy="9" r="2" />
+        <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+      </symbol>
+      <symbol id="icon-command" viewBox="0 0 24 24">
+        <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
+      </symbol>
+      <symbol id="icon-notebook-pen" viewBox="0 0 24 24">
+        <path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" />
+        <path d="M2 6h4" />
+        <path d="M2 10h4" />
+        <path d="M2 14h4" />
+        <path d="M2 18h4" />
+        <path
+          d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"
+        />
+      </symbol>
+      <symbol id="icon-palette" viewBox="0 0 24 24">
+        <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+        <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+        <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+        <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+        <path
+          d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"
+        />
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="m4.93 4.93 1.41 1.41" />
+        <path d="m17.66 17.66 1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="m6.34 17.66-1.41 1.41" />
+        <path d="m19.07 4.93-1.41 1.41" />
+      </symbol>
+      <symbol id="icon-shield-check" viewBox="0 0 24 24">
+        <path
+          d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+        />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+      <symbol id="icon-power" viewBox="0 0 24 24">
+        <path d="M12 2v10" />
+        <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
+      </symbol>
+      <symbol id="icon-lock-keyhole" viewBox="0 0 24 24">
+        <circle cx="12" cy="16" r="1" />
+        <rect x="3" y="10" width="18" height="12" rx="2" />
+        <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+      </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24">
+        <rect x="14" y="4" width="4" height="16" rx="1" />
+        <rect x="6" y="4" width="4" height="16" rx="1" />
+      </symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24">
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </symbol>
+      <symbol id="icon-clipboard" viewBox="0 0 24 24">
+        <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      </symbol>
+    </svg>
+    <div id="afterglow" aria-label="Clip for Mac">
+      <div class="web" id="home">
+        <main>
+          <section class="hero" aria-label="Clip for Mac">
+            <div class="sky" aria-hidden="true">
+              <div class="pan">
+                <picture
+                  ><source media="(max-width:509px)" srcset="./aurora-mobile.webp" />
+                  <img class="haze" src="./aurora.webp" alt="" fetchpriority="high"
+                /></picture>
+              </div>
+            </div>
+            <header class="topnav">
+              <div class="brand">
+                <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icon-copy" /></svg
+                >Clip
+              </div>
+              <nav class="navcenter" aria-label="Clip">
+                <a href="#features">Features</a><button data-info="keys">Shortcuts</button
+                ><a href="#colour">Appearance</a>
+              </nav>
+              <div class="rightnav">
+                <a
+                  class="gh"
+                  href="https://github.com/Kyojur0/Clip"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >GitHub
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-arrow-up-right" /></svg
+                ></a>
+                <a
+                  class="download"
+                  href="https://github.com/Kyojur0/Clip#building"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span class="os" aria-hidden="true"></span> Get Clip for Mac
+                </a>
+                <button
+                  class="menu"
+                  aria-expanded="false"
+                  aria-controls="after-nav"
+                  aria-label="Toggle menu"
+                >
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-menu" />
+                  </svg>
+                </button>
+              </div>
+              <div class="navpop" id="after-nav" hidden>
+                <a href="#features">Features</a><button data-info="keys">Shortcuts</button
+                ><a href="#colour">Appearance</a
+                ><a href="https://github.com/Kyojur0/Clip" target="_blank" rel="noopener noreferrer"
+                  >GitHub
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-arrow-up-right" /></svg
+                ></a>
+              </div>
+            </header>
+            <div class="centre">
+              <button
+                class="demo"
+                aria-keyshortcuts="Alt+V"
+                data-launch
+                aria-haspopup="dialog"
+                aria-label="Try Clip with sample items"
+              >
+                <span class="play"
+                  ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-play" /></svg></span
+                >Try Clip <kbd>⌥ V</kbd>
+              </button>
+              <h1>Copy. Copy. Paste.</h1>
+              <p class="lead">
+                Bring back text, links and screenshots you copied earlier, right at your cursor.
+              </p>
+              <a
+                class="download"
+                href="https://github.com/Kyojur0/Clip#building"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="os" aria-hidden="true"></span> Get Clip for Mac
+              </a>
+              <div class="tickline">
+                <span
+                  ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-check" /></svg
+                  >Free to use</span
+                ><span
+                  ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-check" /></svg
+                  >Runs locally</span
+                ><span
+                  ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-check" /></svg
+                  >No account</span
+                >
+              </div>
+            </div>
+          </section>
+          <section class="mid" id="features" aria-labelledby="after-features">
+            <h2 class="headline" id="after-features">Your last 100 copies,<br />one shortcut away.</h2>
+            <div class="release">
+              <small>New in Clip 1.4.1</small>
+              <h3>Find just the right character.</h3>
+              <p>Scroll through every category or search by name. Try a collection in the demo.</p>
+              <div class="collections">
+                <button data-launch="Emoji"><b>👋 🥹 ✨</b>1,898 emoji</button>
+                <button data-launch="Symbols"><b>⌘ → ∞</b>2,647 symbols</button>
+                <button data-launch="Kaomoji"><b>(=^▽^=)</b>1,653 kaomoji</button>
+              </div>
+              <p>
+                Working with text? <button data-launch="case">Change its case</button> or
+                <button data-launch="multi">paste several clips in order</button>.
+              </p>
+            </div>
+            <div class="tiles">
+              <article class="tile wide access">
+                <div class="titleblock">
+                  <div class="label">
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-mouse-pointer-2" /></svg
+                    >Instant access
+                  </div>
+                  <h3>Right where you’re working</h3>
+                  <p>Press ⌥ V in any app. Pick a clip and it lands where you’re typing.</p>
+                  <button class="insidelink" data-launch aria-haspopup="dialog">
+                    Try it here
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-arrow-up-right" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="scene" aria-hidden="true">
+                  <div class="keyset"><kbd>⌥</kbd><kbd>V</kbd></div>
+                  <div class="miniwindow">
+                    <div class="minihead">
+                      Clipboard <small>4</small
+                      ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-search" />
+                      </svg>
+                    </div>
+                    <div class="minitabs">
+                      <b>All</b><span>Text</span><span>Links</span><span>Images</span>
+                    </div>
+                    <div class="miniline picked">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-align-left" /></svg
+                      >Sunset at Lake Kawaguchi
+                    </div>
+                    <div class="miniline url">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-link" /></svg
+                      >https://maps.apple.com
+                    </div>
+                    <div class="miniline">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-image" /></svg
+                      ><img src="./fuji.webp" width="760" height="400" alt="" />
+                    </div>
+                    <div class="miniline">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-align-left" /></svg
+                      >Tokyo → Fuji, 07:30
+                    </div>
+                  </div>
+                  <span class="fauxcursor"
+                    ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-mouse-pointer-2" /></svg
+                  ></span>
+                </div>
+              </article>
+              <article class="tile search-tile">
+                <div class="scene">
+                  <div class="finder">
+                    <label class="findinput"
+                      ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-search" /></svg
+                      ><input
+                        type="search"
+                        aria-label="Try searching sample clips"
+                        placeholder="Search clipboard"
+                        value="Fuji"
+                        autocomplete="off"
+                    /></label>
+                    <div class="results">
+                      <div class="result">
+                        <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                          <use href="#icon-align-left" /></svg
+                        ><span>Tokyo → Fuji, 07:30</span>
+                      </div>
+                      <div class="result">
+                        <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                          <use href="#icon-image" /></svg
+                        ><span>Mount Fuji at sunset</span>
+                      </div>
+                      <div class="result">
+                        <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                          <use href="#icon-link" /></svg
+                        ><span>https://maps.apple.com</span>
+                      </div>
+                      <div class="result">
+                        <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                          <use href="#icon-align-left" /></svg
+                        ><span>Sunset at Lake Kawaguchi</span>
+                      </div>
+                      <div class="noresult" hidden>No matching clips</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="titleblock">
+                  <div class="label">
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-search" /></svg
+                    >Search
+                  </div>
+                  <h3>Find it in a few letters</h3>
+                  <p>Search your history or filter by text, links and images.</p>
+                </div>
+              </article>
+              <article class="tile preview">
+                <div class="scene">
+                  <button
+                    class="preview-pic"
+                    aria-pressed="false"
+                    aria-label="Expand Mount Fuji preview"
+                  >
+                    <img
+                      src="./fuji.webp"
+                      width="760"
+                      height="400"
+                      alt="Mount Fuji reflected in a lake at sunset"
+                    /><span class="fauxcursor" aria-hidden="true"
+                      ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-mouse-pointer-2" /></svg
+                    ></span>
+                  </button>
+                </div>
+                <div class="titleblock">
+                  <div class="label">
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-image" /></svg
+                    >Previews
+                  </div>
+                  <h3>Take a closer look</h3>
+                  <p>Hover for a quarter of a second to expand an image or a long clip.</p>
+                </div>
+              </article>
+              <article class="tile wide quick">
+                <div class="titleblock">
+                  <div class="label">
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-command" /></svg
+                    >Quick paste
+                  </div>
+                  <h3>Skip the scrolling</h3>
+                  <p>Press ⌘1 through ⌘9 to paste a recent item by number.</p>
+                </div>
+                <div class="scene">
+                  <div class="delivery">
+                    <div class="little">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-notebook-pen" /></svg
+                      >Sample note
+                    </div>
+                    <div>
+                      <strong>Weekend in Japan</strong>
+                      <div class="mtext" aria-live="polite">Tokyo → Fuji, 07:30</div>
+                    </div>
+                  </div>
+                  <div class="keyset" role="group" aria-label="Try a quick paste">
+                    <kbd aria-hidden="true">⌘</kbd
+                    ><button aria-label="Paste first sample" aria-pressed="false"><kbd>1</kbd></button
+                    ><button aria-label="Paste second sample" aria-pressed="false"><kbd>2</kbd></button
+                    ><button aria-label="Paste third sample" aria-pressed="true"><kbd>3</kbd></button>
+                  </div>
+                </div>
+              </article>
+              <article class="tile wide colour" id="colour">
+                <div class="titleblock">
+                  <div class="label">
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-palette" /></svg
+                    >Appearance
+                  </div>
+                  <h3>Make it yours</h3>
+                  <p>Switch between light and dark. Pick an accent that feels at home on your Mac.</p>
+                  <div class="inkdots" role="group" aria-label="Choose an accent">
+                    <button data-tone="blue" aria-label="Blue" aria-pressed="false">
+                      <i style="--disc: #3982fd"></i>
+                    </button>
+                    <button data-tone="purple" aria-label="Purple" aria-pressed="true">
+                      <i style="--disc: #8257ee"></i>
+                    </button>
+                    <button data-tone="pink" aria-label="Pink" aria-pressed="false">
+                      <i style="--disc: #ed5699"></i>
+                    </button>
+                    <button data-tone="orange" aria-label="Orange" aria-pressed="false">
+                      <i style="--disc: #f18836"></i>
+                    </button>
+                    <button data-tone="mint" aria-label="Mint" aria-pressed="false">
+                      <i style="--disc: #23bc9a"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="scene">
+                  <div class="miniwindow">
+                    <div class="minihead">
+                      Clipboard <small>4</small
+                      ><button
+                        class="flip"
+                        aria-pressed="false"
+                        aria-label="Use dark appearance for the sample clipboard"
+                      >
+                        <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                          <use href="#icon-moon" /></svg
+                        ><span hidden
+                          ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                            <use href="#icon-sun" /></svg
+                        ></span>
+                      </button>
+                    </div>
+                    <div class="minitabs" aria-hidden="true">
+                      <b>All</b><span>Text</span><span>Links</span><span>Images</span>
+                    </div>
+                    <div class="miniline picked">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-align-left" /></svg
+                      >Weekend in Japan
+                    </div>
+                    <div class="miniline url">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-link" /></svg
+                      >https://maps.apple.com
+                    </div>
+                    <div class="miniline">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-image" /></svg
+                      ><img src="./fuji.webp" width="760" height="400" alt="" />
+                    </div>
+                    <div class="miniline">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-align-left" /></svg
+                      >Tokyo → Fuji, 07:30
+                    </div>
+                  </div>
+                </div>
+              </article>
+              <article class="tile vault">
+                <div class="scene">
+                  <div class="stack" aria-hidden="true">
+                    <div class="slip">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-align-left" /></svg
+                      >Weekend in Japan
+                    </div>
+                    <div class="slip">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-link" /></svg
+                      >apple.com
+                    </div>
+                    <div class="slip">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-image" /></svg
+                      >Mount Fuji
+                    </div>
+                    <div class="shield">
+                      <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#icon-shield-check" /></svg
+                      >History cleared
+                    </div>
+                  </div>
+                  <button class="close-power" aria-label="Simulate quitting Clip">
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-power" /></svg
+                    ><span>Simulate quit</span>
+                  </button>
+                </div>
+                <div class="titleblock">
+                  <div class="label">
+                    <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#icon-lock-keyhole" /></svg
+                    >Privacy
+                  </div>
+                  <h3>Stays on your Mac</h3>
+                  <p>Clip keeps history in memory. Quit the app and it’s gone.</p>
+                </div>
+              </article>
+            </div>
+          </section>
+          <section class="second" aria-label="Get Clip">
+            <div class="sky" aria-hidden="true">
+              <div class="pan">
+                <picture
+                  ><source media="(max-width:509px)" srcset="./aurora-end-mobile.webp" />
+                  <img class="haze" src="./aurora-end.webp" alt="" loading="lazy"
+                /></picture>
+              </div>
+            </div>
+            <div class="outro">
+              <img width="62" height="62" src="./clip.png" class="logomark" alt="" />
+              <h2 class="headline">Give your clipboard<br />a memory.</h2>
+              <div class="call-actions">
+                <a
+                  class="download"
+                  href="https://github.com/Kyojur0/Clip#building"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span class="os" aria-hidden="true"></span> Get Clip for Mac
+                </a>
+                <a
+                  class="gh"
+                  href="https://github.com/Kyojur0/Clip"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >View on GitHub</a
+                >
+              </div>
+              <span class="smallnote">macOS 14+ &nbsp;·&nbsp; v1.4.1</span>
+            </div>
+          </section>
+        </main>
+        <footer class="foot">
+          <a class="brand" href="#home" aria-label="Back to top"
+            ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy" /></svg
+            >Clip</a
+          >
+          <div class="footlinks">
+            <button data-launch>Try Clip</button><button data-info="keys">Shortcuts</button>
+            <button class="playing">
+              <span
+                ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icon-pause" /></svg></span
+              ><span hidden
+                ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icon-play" /></svg></span
+              ><span>Pause motion</span>
+            </button>
+            <a href="https://github.com/Kyojur0" target="_blank" rel="noopener noreferrer"
+              >By Kyojur0
+              <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icon-arrow-up-right" /></svg
+            ></a>
+          </div>
+        </footer>
+      </div>
+      <div class="dim" hidden>
+        <div
+          class="showcase"
+          hidden
+          role="dialog"
+          aria-modal="true"
+          aria-label="Try Clip with a sample clipboard"
+        >
+          <div class="popup">
+            <div class="modes" role="group" aria-label="Choose collection">
+              <button aria-pressed="true">Clipboard</button><button>Emoji</button
+              ><button>Symbols</button><button>Kaomoji</button
+              ><button class="shut" aria-label="Close demo">
+                <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icon-x" />
+                </svg>
+              </button>
+            </div>
+            <div class="picker" hidden>
+              <div class="tools">
+                <input type="search" aria-label="Search characters" placeholder="Search" /><select
+                  class="groups"
+                  aria-label="Jump to category"
+                ></select
+                ><select class="tone" aria-label="Skin tone">
+                  <option>👋</option>
+                  <option>👋🏻</option>
+                  <option>👋🏼</option>
+                  <option>👋🏽</option>
+                  <option>👋🏾</option>
+                  <option>👋🏿</option>
+                </select>
+              </div>
+              <div class="catalog"></div>
+            </div>
+            <div class="winhead">
+              <div class="titlegroup">
+                <strong>Clipboard</strong><span class="count">4</span
+                ><button class="glass" aria-label="Search sample clips">
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-search" />
+                  </svg>
+                </button>
+              </div>
+              <input
+                class="query"
+                type="search"
+                placeholder="Search clipboard"
+                aria-label="Search sample clips"
+                hidden
+              />
+              <div class="win-actions">
+                <button class="cleanup">Clear all</button>
+              </div>
+            </div>
+            <div class="filters" role="group" aria-label="Filter clips">
+              <span class="glider"></span><button aria-pressed="true">All</button
+              ><button aria-pressed="false">Text</button><button aria-pressed="false">Links</button
+              ><button aria-pressed="false">Images</button>
+            </div>
+            <div class="board">
+              <div class="list">
+                <div class="highlight"></div>
+                <button class="cliprow" data-type="Text" data-age="Just now">
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-align-left" /></svg
+                  ><span class="item">Sunset at Lake Kawaguchi</span><kbd>⌘1</kbd>
+                </button>
+                <button class="cliprow" data-type="Links" data-age="2 min ago">
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-link" /></svg
+                  ><span class="item">https://maps.apple.com</span><kbd>⌘2</kbd>
+                </button>
+                <button
+                  class="cliprow"
+                  data-type="Images"
+                  data-age="5 min ago"
+                  aria-label="Paste image of Mount Fuji"
+                >
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-image" /></svg
+                  ><img
+                    class="mountain"
+                    width="760"
+                    height="400"
+                    src="./fuji.webp"
+                    alt="Mount Fuji at sunset"
+                  /><kbd>⌘3</kbd>
+                </button>
+                <button class="cliprow" data-type="Text" data-age="9 min ago">
+                  <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icon-align-left" /></svg
+                  ><span class="item">Tokyo → Fuji, 07:30</span><kbd>⌘4</kbd>
+                </button>
+              </div>
+              <div class="empty" hidden>
+                <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icon-clipboard" /></svg
+                ><strong>Nothing copied yet</strong><button>Restore sample clips</button>
+              </div>
+            </div>
+            <div class="barinfo"><span></span><span></span></div>
+            <div class="hints">
+              <button class="multi">Select</button>
+              <select class="transform" aria-label="Transform current clip">
+                <option value="">Aa · Transform</option>
+                <option>UPPERCASE</option>
+                <option>lowercase</option>
+                <option>Title Case</option>
+                <option>Plain text</option>
+              </select>
+              <select hidden class="separator" aria-label="Join with">
+                <option>New lines</option>
+                <option>Spaces</option>
+                <option>Commas</option>
+              </select>
+              <button class="insert">Paste ↵</button>
+            </div>
+          </div>
+          <div class="editor" hidden>
+            <div class="notehead">
+              <span class="dotlights"></span>Sample note<button
+                class="shut"
+                aria-label="Close sample note"
+              >
+                <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-x" /></svg>
+              </button>
+            </div>
+            <div class="paper">
+              <h3>Weekend in Japan</h3>
+              <div class="pasted"></div>
+              <button class="erase">Clear note</button>
+            </div>
+            <div class="noteend">
+              <span class="confirm"
+                ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icon-check" />
+                </svg>
+                Pasted</span
+              ><button class="again">Open Clip <kbd>⌥ V</kbd></button>
+            </div>
+          </div>
+        </div>
+        <div class="box" hidden role="dialog" aria-modal="true" aria-labelledby="after-box-title">
+          <div class="boxhead">
+            <h2 id="after-box-title">Keyboard shortcuts</h2>
+            <button class="x" aria-label="Close">
+              <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-x" /></svg>
+            </button>
+          </div>
+          <div class="bindings">
+            <div class="keys">Open Clip <kbd>⌥ V</kbd></div>
+            <div class="keys">Move between clips <kbd>↑ ↓</kbd></div>
+            <div class="keys">Paste selected clip <kbd>Return</kbd></div>
+            <div class="keys">Paste as plain text <kbd>⇧ Return</kbd></div>
+            <div class="keys">Paste by number <kbd>⌘ 1–9</kbd></div>
+            <div class="keys">Dismiss Clip <kbd>Esc</kbd></div>
+          </div>
+        </div>
+      </div>
+      <span class="live" role="status" aria-live="polite"></span>
+    </div>
+  </body>
+</html>

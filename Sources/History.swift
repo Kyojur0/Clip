@@ -57,6 +57,7 @@ struct Snapshot {
 
 final class Entry {
     let data: Snapshot
+    let transient: Bool
     let key: SHA256.Digest
     fileprivate var sequence = 0
     let thumbnail: CGImage?
@@ -65,7 +66,8 @@ final class Entry {
     let details: String
     let copiedAt: Date
 
-    init?(_ data: Snapshot, copiedAt: Date = Date()) {
+    init?(_ data: Snapshot, copiedAt: Date = Date(), transient: Bool = false) {
+        self.transient = transient
         self.data = data
         self.copiedAt = copiedAt
         if let text = data.text, !text.isEmpty {
@@ -228,7 +230,7 @@ final class History {
         guard entry.data.write(board, plain: plain) else { return false }
         lastChange = board.changeCount
         // Keep the original rich version, including after a one-off plain paste.
-        insert(entry)
+        if !entry.transient { insert(entry) }
         return true
     }
 

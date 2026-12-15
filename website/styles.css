@@ -1,0 +1,2260 @@
+html {
+  background: #020203;
+  color-scheme: dark;
+  scrollbar-gutter: stable;
+}
+body {
+  margin: 0;
+}
+html:has(.dim:not([hidden])) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(:has(.freeze)) {
+    scroll-behavior: smooth;
+  }
+}
+svg.lucide {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#afterglow :focus-visible {
+  outline: 2px solid #9991ff;
+  outline-offset: 2px;
+}
+#afterglow input:focus-visible {
+  outline-offset: 0;
+}
+#afterglow .cliprow:focus-visible {
+  outline-offset: -2px;
+}
+#afterglow .logomark {
+  display: block;
+  filter: drop-shadow(0 4px 8px #04021355);
+}
+#afterglow .hero .topnav {
+  max-width: 1480px;
+  margin: auto;
+}
+#afterglow .navcenter a {
+  padding-block: 10px;
+}
+#afterglow .navcenter a:hover {
+  color: white;
+}
+#afterglow .second {
+  max-width: 1320px;
+}
+@media (min-width: 1450px) {
+  #afterglow .web .second {
+    margin-inline: auto;
+  }
+}
+
+#afterglow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+  --display: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --head: "Helvetica Neue", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --ink: #faf9ff;
+  --hint: #a9a7b1;
+  --page: #020203;
+  --violet: #7348f4;
+  --key: #a0caff;
+  --hue: 0deg;
+  --tone: #7052ef;
+  --round: 23px;
+  font: 400 15px/1.45 var(--display);
+  letter-spacing: -0.012em;
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+#afterglow * {
+  box-sizing: border-box;
+}
+#afterglow [hidden] {
+  display: none !important;
+}
+#afterglow :is(h1, h2, h3, p, ul, pre, figure) {
+  padding: 0;
+  margin: 0;
+  color: inherit;
+}
+#afterglow :is(button, input, a, kbd) {
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  min-width: 0;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  border: none;
+  text-decoration: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#afterglow :is(a, button) {
+  touch-action: manipulation;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    translate 0.23s,
+    box-shadow 0.2s,
+    scale 0.2s,
+    opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+#afterglow :is(a, button):active {
+  scale: 0.966;
+}
+#afterglow :is(.lucide) {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: middle;
+  flex: none;
+  stroke-width: 1.75;
+}
+#afterglow .web {
+  padding: clamp(8px, 1.45cqw, 18px) clamp(8px, 1.6cqw, 20px) 0;
+}
+#afterglow
+  :is(
+    .topnav,
+    .brand,
+    .navcenter,
+    .rightnav,
+    .gh,
+    .download,
+    .demo,
+    .tickline,
+    .tickline span,
+    .label,
+    .foot,
+    .footlinks,
+    .call-actions,
+    .minihead,
+    .miniline,
+    .findinput,
+    .inkdots,
+    .keyset,
+    .close-power,
+    .back,
+    .boxhead,
+    .keys,
+    .win-actions,
+    .playing
+  ) {
+  display: flex;
+  align-items: center;
+}
+#afterglow :is(.hero, .second) {
+  border-radius: var(--round);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(158deg, #040518 8%, #250768 39%, #5b14ff 56%, #c4b4ff 78%, #fbf6ff 92%);
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+#afterglow .hero {
+  min-height: clamp(520px, max(57cqw, 100svh - 36px), 1080px);
+  padding: 85px 14px 48px;
+}
+#afterglow .sky {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  filter: hue-rotate(var(--hue));
+  transition: filter 0.78s;
+}
+#afterglow .pan {
+  position: absolute;
+  inset: -4%;
+  transform: translate3d(var(--dx, 0%), var(--dy, 0%), 0);
+  transition: transform 1.5s cubic-bezier(0.15, 0.66, 0.16, 1);
+}
+#afterglow .haze {
+  display: block;
+  position: absolute;
+  top: -9%;
+  left: -10%;
+  width: 120%;
+  height: 118%;
+  animation: after-tide 15s ease-in-out infinite alternate;
+  transform-origin: 53% 53%;
+}
+#afterglow .second .haze {
+  animation-delay: -9s;
+}
+@keyframes after-tide {
+  0% {
+    transform: translate(-1.1%, 1.9%) rotate(-3deg) scale(1.015);
+  }
+  40% {
+    transform: translate(-2.4%, -1.25%) rotate(0.4deg) scale(1.01);
+  }
+  75% {
+    transform: translate(1.6%, -0.3%) rotate(4deg) scale(1.03);
+  }
+  100% {
+    transform: translate(2.4%, 2%) rotate(1deg) scale(1.015);
+  }
+}
+#afterglow .topnav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  justify-content: space-between;
+  padding: 0 clamp(18px, 3.5cqw, 48px);
+  height: clamp(53px, 6.3cqw, 72px);
+  font-size: clamp(12px, 1.32cqw, 15px);
+  letter-spacing: 0;
+  font-weight: 450;
+  z-index: 3;
+}
+#afterglow .brand {
+  font: 500 23px/1 var(--head);
+  letter-spacing: -0.052em;
+  gap: 6px;
+  color: white;
+}
+#afterglow .brand svg.lucide {
+  width: 1.06em !important;
+  height: 1.06em !important;
+  stroke-width: 2.5 !important;
+}
+#afterglow .navcenter {
+  gap: clamp(15px, 2.35cqw, 32px);
+  position: absolute;
+  left: 48%;
+  transform: translateX(-50%);
+  color: #c3bfce;
+}
+#afterglow :is(.navcenter a, .navcenter button, .footlinks button, .footlinks a, .gh) {
+  padding-block: 9px;
+  white-space: nowrap;
+}
+#afterglow :is(.navcenter a, .navcenter button, .footlinks button, .footlinks a, .gh):hover {
+  color: white;
+}
+#afterglow .rightnav {
+  gap: clamp(12px, 1.9cqw, 26px);
+}
+#afterglow .gh {
+  gap: 5px;
+  color: #c8c4d4;
+}
+#afterglow .download {
+  color: #100f17;
+  background: #fff;
+  gap: 0.5em;
+  justify-content: center;
+  font-size: clamp(14px, 1.56cqw, 17px);
+  font-weight: 535;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  min-height: 2.73em;
+  border-radius: 0.57em;
+  padding: 0 1.38em;
+  white-space: nowrap;
+  box-shadow:
+    0 3px 15px #30157312,
+    inset 0 1px 0 #fffb;
+}
+#afterglow .download:hover {
+  translate: 0 -2px;
+  box-shadow: 0 5px 26px #ded3ff4d;
+}
+#afterglow .os {
+  font: 400 1.25em/1 var(--display);
+  transform: translateY(-0.065em);
+}
+#afterglow .download {
+  font-weight: 500;
+}
+#afterglow .topnav .download {
+  background: var(--violet);
+  color: #fff;
+  font-size: inherit;
+  border-radius: 8px;
+  min-height: 2.46em;
+  padding: 0 1.12em;
+  box-shadow: inset 0 1px 0 #ffffff25;
+}
+#afterglow .topnav .download:hover {
+  box-shadow:
+    0 5px 22px color-mix(in srgb, var(--violet), transparent 56%),
+    inset 0 1px 0 #fff4;
+}
+#afterglow .centre,
+#afterglow .outro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+#afterglow .centre {
+  margin-top: 8px;
+}
+#afterglow .demo {
+  background: #0d002c85;
+  color: #fff;
+  border-radius: 50px;
+  padding: 5px 11px 5px 5px;
+  box-shadow: inset 0 1px 0 #ffffff1c;
+  gap: 9px;
+  font-weight: 480;
+  font-size: clamp(13px, 1.42cqw, 16px);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  backdrop-filter: blur(9px);
+}
+#afterglow .demo:hover {
+  translate: 0 -2px;
+  background: #0d002ccb;
+  box-shadow:
+    0 4px 20px #23105659,
+    inset 0 1px 0 #fff2;
+}
+#afterglow .demo .play {
+  display: grid;
+  place-items: center;
+  background: white;
+  color: #0e0820;
+  width: 1.95em;
+  height: 1.95em;
+  border-radius: 50%;
+  transition: transform 0.3s;
+}
+#afterglow .play svg.lucide {
+  width: 0.86em;
+  height: 0.86em;
+  fill: currentColor;
+  stroke-width: 2.3;
+  transform: translateX(0.04em);
+}
+#afterglow .demo:hover .play {
+  transform: scale(1.07);
+}
+#afterglow .demo kbd {
+  box-shadow: inset 0 0 0 1px #ffffff29;
+  background: #d3c2ff1c;
+  color: #f5efff;
+  border-radius: 5px;
+  padding: 0.13em 0.4em;
+  font-size: 0.9em;
+  line-height: 1.36;
+  white-space: nowrap;
+}
+#afterglow h1 {
+  color: white;
+  font: 400 min(7.45cqw, 95px)/1.06 var(--head);
+  letter-spacing: -0.052em;
+  margin: clamp(16px, 1.9cqw, 28px) 0 clamp(11px, 1.39cqw, 18px);
+  text-wrap: balance;
+}
+#afterglow .lead {
+  font-size: clamp(16px, 1.88cqw, 20px);
+  letter-spacing: -0.012em;
+  line-height: 1.48;
+  text-wrap: balance;
+  color: #e6e2ff;
+  max-width: 24.2em;
+  text-shadow: 0 1px 14px #20064e2e;
+}
+#afterglow .centre > .download {
+  margin: clamp(25px, 3.05cqw, 42px) auto 0;
+}
+#afterglow .tickline {
+  list-style: none;
+  gap: clamp(7px, 0.9cqw, 15px);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: clamp(29px, 3.4cqw, 49px);
+}
+#afterglow .tickline span {
+  font: 450 clamp(11px, 1.25cqw, 14px)/1.35 var(--display);
+  letter-spacing: 0;
+  padding: 0.34em 0.78em;
+  border-radius: 50px;
+  gap: 0.39em;
+  white-space: nowrap;
+  background: #130a3887;
+  color: #fff;
+  box-shadow: inset 0 1px 0 #fff1;
+  backdrop-filter: blur(15px);
+}
+#afterglow .tickline svg.lucide {
+  width: 1em;
+  height: 1em;
+  color: #ddd7fa;
+}
+#afterglow .mid {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: clamp(74px, 10.65cqw, 150px) clamp(7px, 2.4cqw, 36px) clamp(64px, 8.5cqw, 114px);
+}
+#afterglow .headline {
+  font: 400 clamp(31px, 4.4cqw, 64px)/1.07 var(--head);
+  letter-spacing: -0.047em;
+  text-align: center;
+  text-wrap: balance;
+}
+#afterglow .tiles {
+  --gap: clamp(14px, 2cqw, 28px);
+  --pad: clamp(20px, 3cqw, 44px);
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: clamp(35px, 5.05cqw, 79px);
+}
+#afterglow .tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(305px, 34cqw, 440px);
+  padding: var(--pad);
+  border-radius: clamp(16px, 1.85cqw, 24px);
+  background:
+    radial-gradient(ellipse 97% 88% at 53% -16%, #36166a85 0%, transparent 83%),
+    linear-gradient(175deg, #130f1c, #101015 44%, #0c0c10);
+  box-shadow:
+    inset 0 0 0 1px #ffffff16,
+    inset 0 2px 0 #ffffff05;
+  --secondary: #aeacb6;
+}
+#afterglow .tile.wide {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  justify-content: normal;
+  align-items: end;
+  padding-right: 0;
+  gap: clamp(16px, 2cqw, 28px);
+}
+#afterglow .titleblock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+#afterglow .label {
+  font-size: clamp(12px, 1.32cqw, 16px);
+  font-weight: 435;
+  letter-spacing: -0.005em;
+  color: var(--secondary);
+  gap: 0.6em;
+  margin-bottom: clamp(17px, 2.35cqw, 37px);
+}
+#afterglow .label svg.lucide {
+  height: 1.16em;
+  width: 1.16em;
+}
+#afterglow .tile h3 {
+  font: 400 clamp(19px, 2.32cqw, 31px)/1.13 var(--head);
+  letter-spacing: -0.043em;
+  text-wrap: balance;
+}
+#afterglow .tile p {
+  font-size: clamp(13px, 1.45cqw, 17px);
+  line-height: 1.52;
+  color: var(--secondary);
+  margin-top: 0.81em;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+#afterglow .tile .scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  width: 100%;
+  flex: 1;
+  min-height: 124px;
+  margin-bottom: 18px;
+  align-self: stretch;
+}
+#afterglow .wide .scene {
+  height: 100%;
+  margin: 0;
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 192px;
+}
+#afterglow .wide .titleblock {
+  grid-column: 1;
+  grid-row: 1;
+}
+#afterglow .insidelink {
+  margin-top: clamp(18px, 3cqw, 44px);
+  font-size: clamp(12px, 1.38cqw, 16px);
+  color: #f7f6ff;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 460;
+  padding: 7px 12px;
+  border: 1px solid #ffffff38;
+  border-radius: 8px;
+  background: #fff1;
+}
+#afterglow .insidelink:hover {
+  background: #ffffff26;
+}
+#afterglow .insidelink svg.lucide {
+  transition: translate 0.2s;
+}
+#afterglow .insidelink:hover svg.lucide {
+  translate: 2px -2px;
+}
+#afterglow .miniwindow {
+  --t: #9ac7ff;
+  --m: #1c1c22;
+  --mtype: #f6f5fb;
+  --sub: #c0bfcc;
+  --sel: #ffffff12;
+  position: absolute;
+  left: 0;
+  top: 6%;
+  width: 111%;
+  padding: 1.15em 1.07em;
+  border-radius: 1.24em;
+  background: var(--m);
+  box-shadow:
+    0 18px 36px -4px #0006,
+    inset 0 1px 0 #ffffff20,
+    0 0 0 0.8px #ffffff25;
+  color: var(--mtype);
+  font-size: clamp(12px, 1.35cqw, 16px);
+  text-align: left;
+  line-height: 1.27;
+  transform-origin: 30% 18%;
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+}
+#afterglow .minihead {
+  gap: 0.7em;
+  font-size: 1.08em;
+  font-weight: 610;
+  letter-spacing: -0.026em;
+  margin: 0 0 0.8em 0.37em;
+}
+#afterglow .minihead small {
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: max(11px, 0.78em);
+  color: var(--sub);
+  background: var(--sel);
+  padding: 0.16em 0.64em;
+  border-radius: 5px;
+}
+#afterglow .minihead svg.lucide {
+  width: 1em;
+  height: 1em;
+  stroke-width: 1.6;
+  color: var(--sub);
+}
+#afterglow .minitabs {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(8px, 1.25cqw, 19px);
+  color: var(--sub);
+  font-size: max(11px, 0.9em);
+  margin: 0 0 0.9em 0.27em;
+}
+#afterglow .minitabs b {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--t), transparent 83%);
+  color: var(--t);
+  padding: 0.36em 0.74em;
+  font-weight: 500;
+}
+#afterglow .miniline {
+  gap: 0.8em;
+  padding: 0.88em 0.63em;
+  color: var(--mtype);
+  white-space: nowrap;
+  line-height: 1.4;
+  position: relative;
+}
+#afterglow .miniline svg.lucide {
+  color: var(--sub);
+}
+#afterglow .miniline.picked {
+  border-radius: 0.61em;
+  background: var(--sel);
+}
+#afterglow .miniline.picked:before {
+  content: "";
+  width: 2.5px;
+  position: absolute;
+  left: 0;
+  top: 19%;
+  bottom: 19%;
+  background: var(--t);
+  border-radius: 3px;
+}
+#afterglow .miniline.url,
+#afterglow .miniline.url svg.lucide,
+#afterglow .miniline.picked svg.lucide {
+  color: var(--t);
+}
+#afterglow .miniline img {
+  height: auto;
+  display: block;
+  width: 56%;
+  border-radius: 0.45em;
+  aspect-ratio: 1.9;
+}
+#afterglow .fauxcursor {
+  display: flex;
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 1.4px 2px #0007);
+}
+#afterglow .fauxcursor svg.lucide {
+  width: clamp(18px, 2.1cqw, 30px);
+  height: auto;
+  fill: #fff;
+  stroke: #14141d;
+  stroke-width: 1.12;
+}
+#afterglow .access .fauxcursor {
+  top: 47%;
+  left: 74%;
+}
+#afterglow .keyset {
+  justify-content: center;
+  gap: 0.4em;
+  letter-spacing: -0.02em;
+  position: relative;
+}
+#afterglow .keyset kbd {
+  color: #f6f5fe;
+  font-size: clamp(15px, 1.8cqw, 24px);
+  box-shadow:
+    0 0.21em 0 #40414e,
+    0 0.3em 0.7em #09081570,
+    inset 0 0.6px 1px #fff6,
+    inset 0 0 0 1px #ffffff28;
+  min-width: 2.55em;
+  min-height: 2.5em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.56em;
+  background: linear-gradient(#33333f, #1d1d25);
+  font-weight: 500;
+  transition: transform 0.16s;
+}
+#afterglow .access .keyset {
+  position: absolute;
+  z-index: -1;
+  left: 17%;
+  top: 38%;
+}
+#afterglow .search-tile .scene {
+  align-items: center;
+  justify-items: start;
+}
+#afterglow .finder {
+  width: calc(100% + var(--pad) * 0.5);
+  box-shadow:
+    0 8px 17px #06051c40,
+    0 0 0 1px #ffffff23,
+    inset 0 1px 0 #ffffff0e;
+  border-radius: 13px;
+  padding: 9px;
+  font-size: clamp(12px, 1.28cqw, 16px);
+  background: #1d1c24;
+}
+#afterglow .findinput {
+  gap: 8px;
+  background: #ffffff0b;
+  border: 1px solid #ffffff25;
+  color: white;
+  min-height: 2.6em;
+  padding: 0 0.64em;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px #9563fd40;
+}
+#afterglow .findinput input {
+  font-size: inherit;
+  flex: 1;
+  width: 100%;
+  line-height: 1.5;
+  caret-color: #b79cff;
+}
+#afterglow .findinput input::placeholder {
+  color: #b6b4c6;
+}
+#afterglow .results {
+  margin-top: 5px;
+}
+#afterglow .result {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.45em 0.57em;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  color: #deddeb;
+}
+#afterglow .result span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#afterglow .result svg.lucide {
+  color: #b7aed7;
+}
+#afterglow .result mark {
+  color: #d4baff;
+  background: #6a3ce540;
+  border-radius: 3px;
+}
+#afterglow .noresult {
+  padding: 0.44em;
+  font-size: max(11px, 0.95em);
+  color: #c3bfcb;
+}
+#afterglow .preview .scene {
+  margin-bottom: 18px;
+}
+#afterglow .preview-pic {
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  position: relative;
+  transform: scale(0.83);
+  transition: transform 0.41s cubic-bezier(0.2, 0.92, 0.24, 1.15);
+  box-shadow:
+    0 7px 23px #0102126e,
+    0 0 0 1px #fff3;
+  border-radius: 10px;
+}
+#afterglow .preview-pic:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #3e364e, #251f36);
+  transform: translateY(0) rotate(-8deg);
+  z-index: -1;
+  box-shadow: 0 0 0 1px #fff2;
+  border-radius: 11px;
+  transition:
+    transform 0.4s,
+    opacity 0.3s;
+}
+#afterglow .preview-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+#afterglow .preview-pic[aria-pressed="true"],
+#afterglow .preview-pic.bloom {
+  transform: scale(1.12);
+}
+#afterglow .preview-pic[aria-pressed="true"]:before,
+#afterglow .preview-pic.bloom:before {
+  transform: rotate(0);
+  opacity: 0;
+}
+#afterglow .preview-pic .fauxcursor {
+  top: 67%;
+  left: 71%;
+}
+#afterglow .quick .scene {
+  justify-items: start;
+}
+#afterglow .delivery {
+  position: absolute;
+  left: 0;
+  top: 7%;
+  width: 104%;
+  height: 89%;
+  border-radius: 14px;
+  background: #f7f6ff;
+  box-shadow: 0 12px 38px #0003;
+  overflow: hidden;
+  color: #17151f;
+  padding: clamp(15px, 2.3cqw, 29px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: clamp(12px, 1.9cqw, 24px);
+}
+#afterglow .delivery .little {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(11px, 1.23cqw, 15px);
+  color: #665e7c;
+}
+#afterglow .delivery strong {
+  font: 500 clamp(16px, 2cqw, 25px)/1.12 var(--head);
+  letter-spacing: -0.048em;
+}
+#afterglow .mtext {
+  margin-top: 0.5em;
+  font-size: clamp(12px, 1.4cqw, 17px);
+  color: #534d61;
+}
+#afterglow .mtext:not(:empty):after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.18em;
+  background: #805ceb;
+  vertical-align: text-bottom;
+  margin-left: 3px;
+}
+#afterglow .quick .keyset {
+  position: absolute;
+  bottom: 11%;
+  left: clamp(15px, 2.3cqw, 29px);
+  display: flex;
+  gap: 6px;
+  font-size: 15px;
+}
+#afterglow .quick .keyset button {
+  border-radius: 0.56em;
+}
+#afterglow .quick .keyset button:hover kbd,
+#afterglow .quick .keyset button[aria-pressed="true"] kbd {
+  background: linear-gradient(160deg, #8b65ff, #6733e8);
+  box-shadow:
+    0 0.21em 0 #5026aa,
+    0 0.3em 0.7em #35056056,
+    inset 0 0.6px 1px #fff6,
+    inset 0 0 0 1px #ffffff28;
+}
+#afterglow .tile.colour {
+  --secondary: #58516c;
+  background:
+    radial-gradient(ellipse at 100% 95%, color-mix(in srgb, var(--tone) 27%, #f6f3ff), transparent 73%),
+    linear-gradient(120deg, #f6f5ff, #ede7ff);
+  color: #171425;
+}
+#afterglow .colour .titleblock {
+  align-self: center;
+}
+#afterglow .inkdots {
+  margin: clamp(15px, 2.3cqw, 28px) 0 0 -4px;
+  gap: 1px;
+  flex-wrap: wrap;
+}
+#afterglow .inkdots button {
+  display: grid;
+  place-items: center;
+  width: clamp(29px, 3.65cqw, 42px);
+  aspect-ratio: 1;
+  border-radius: 100%;
+}
+#afterglow .inkdots i {
+  display: block;
+  width: 65%;
+  height: 65%;
+  border-radius: 100%;
+  color: var(--disc);
+  background: var(--disc);
+  box-shadow:
+    inset 0 1px 1px #fff6,
+    inset 0 -1px 2px #03031e1f;
+  transition: scale 0.21s;
+}
+#afterglow .inkdots button[aria-pressed="true"] i {
+  box-shadow:
+    0 0 0 2px #f5f3ff,
+    0 0 0 3.5px var(--disc);
+}
+#afterglow .inkdots button:hover i {
+  scale: 1.09;
+}
+#afterglow .colour .miniwindow {
+  top: 10%;
+  width: 108%;
+  --t: var(--tone);
+  --sub: #746d83;
+  --m: #fffeff;
+  --mtype: #1c1825;
+  --sel: color-mix(in srgb, var(--tone) 10%, #fefeff);
+  box-shadow:
+    0 17px 40px #51448730,
+    0 0 0 1px #47315312;
+}
+#afterglow .colour .miniwindow.night {
+  --t: var(--key);
+  --sub: #b2b1bf;
+  --m: #1c1c22;
+  --mtype: #f6f5fb;
+  --sel: color-mix(in srgb, var(--tone) 24%, #1c1c22);
+}
+#afterglow .minihead .flip {
+  margin-left: auto;
+  margin-right: 11%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: var(--sel);
+  color: var(--t);
+  border-radius: 50%;
+}
+#afterglow .vault .scene {
+  flex-direction: column;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#afterglow .stack {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  width: 95%;
+  font-size: clamp(11px, 1.22cqw, 15px);
+}
+#afterglow .slip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.54em 0.81em;
+  background: #21212c;
+  border: 1px solid #ffffff1e;
+  color: #dfddea;
+  border-radius: 8px;
+  box-shadow: 0 6px 11px #0002;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.26s,
+    transform 0.28s;
+}
+#afterglow .slip:nth-child(2) {
+  width: 91%;
+  margin: auto;
+  opacity: 0.79;
+}
+#afterglow .slip:nth-child(3) {
+  width: 82%;
+  margin: auto;
+  opacity: 0.48;
+}
+#afterglow .gone .slip {
+  opacity: 0;
+  transform: translateY(-7px) scale(0.85);
+}
+#afterglow .gone .slip:nth-child(2) {
+  transition-delay: 0.055s;
+}
+#afterglow .gone .slip:nth-child(3) {
+  transition-delay: 0.11s;
+}
+#afterglow .shield {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  color: #d1baff;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.24s,
+    transform 0.27s;
+}
+#afterglow .shield svg.lucide {
+  width: 2.4em;
+  height: 2.4em;
+  stroke-width: 1.5;
+}
+#afterglow .gone .shield {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.25s;
+}
+#afterglow .close-power {
+  color: #e2ddeb;
+  gap: 0.5em;
+  padding: 0.48em 0.92em;
+  font-size: clamp(11px, 1.2cqw, 15px);
+  line-height: 1.28;
+  background: #ffffff0e;
+  border-radius: 7px;
+  border: 1px solid #ffffff1c;
+}
+#afterglow .close-power:hover {
+  background: #ffffff23;
+}
+#afterglow .close-power svg.lucide {
+  color: #e7b5ff;
+}
+#afterglow .second {
+  margin: 0 clamp(7px, 2.4cqw, 36px) clamp(46px, 7.5cqw, 88px);
+  min-height: clamp(352px, 43.5cqw, 580px);
+  padding: 43px 14px 63px;
+}
+#afterglow .outro {
+  gap: clamp(17px, 2.1cqw, 27px);
+}
+#afterglow .call-actions {
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+#afterglow .call-actions .gh {
+  font-size: clamp(14px, 1.56cqw, 17px);
+  min-height: 2.73em;
+  border-radius: 0.57em;
+  color: white;
+  border: 1px solid #ffffff62;
+  padding: 0 1.15em;
+  letter-spacing: -0.015em;
+  background: #0d04191f;
+  font-weight: 450;
+}
+#afterglow .call-actions .gh:hover {
+  background: #1e043e57;
+}
+#afterglow .outro .smallnote {
+  font-size: clamp(12px, 1.44cqw, 17px);
+  color: #f9f6ff;
+  line-height: 1.25;
+}
+#afterglow .foot {
+  border-top: 1px solid #ffffff1c;
+  margin: 0 clamp(7px, 2.4cqw, 36px);
+  padding: clamp(22px, 3cqw, 40px) 0;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#afterglow .foot .brand {
+  font-size: 20px;
+}
+#afterglow .footlinks {
+  gap: clamp(14px, 2.1cqw, 38px);
+  font-size: clamp(12px, 1.3cqw, 15px);
+  color: #a7a6ae;
+  flex-wrap: wrap;
+}
+#afterglow .playing {
+  gap: 0.45em;
+}
+#afterglow .dim {
+  position: fixed;
+  inset: 0;
+  background: #08051a52;
+  z-index: 8;
+  overflow: hidden;
+  backdrop-filter: blur(5px);
+}
+#afterglow .dim[data-kind="box"] {
+  background: #09061d77;
+}
+#afterglow .dim .showcase,
+#afterglow .dim .box {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+#afterglow .dim .showcase {
+  width: min(400px, calc(100% - 30px));
+  font-family: var(--display);
+  color-scheme: dark;
+}
+#afterglow .dim .box {
+  width: min(494px, calc(100% - 28px));
+}
+#afterglow .win-actions {
+  gap: 2cqw;
+}
+#afterglow .shut {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+}
+#afterglow .shut svg.lucide {
+  width: 1.3em;
+  height: auto;
+}
+#afterglow .editor .notehead .shut {
+  justify-self: end;
+}
+#afterglow .editor .noteend .again {
+  white-space: nowrap;
+}
+#afterglow .editor .erase {
+  font-size: var(--small);
+  color: var(--tint);
+  align-self: flex-start;
+  padding: 5px 0;
+}
+#afterglow .paper .pasted img {
+  height: auto;
+  width: 69%;
+}
+#afterglow .editor .paper {
+  gap: 2.5cqw;
+}
+#afterglow .live {
+  position: absolute;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#afterglow .showcase {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 462px);
+  justify-self: center;
+  color: #f3f3f8;
+  container-type: inline-size;
+  --tint: var(--key);
+  --small: clamp(11px, 3.29cqw, 14px);
+  --normal: clamp(13px, 3.96cqw, 16.5px);
+  --g: 5.1cqw;
+}
+#afterglow .popup,
+#afterglow .editor {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 12.3% 10.2% minmax(0, 1fr) 8.6% 10%;
+  border-radius: 4.9cqw;
+  background: linear-gradient(135deg, #24242b, #19191f 52%, #1d1d25);
+  height: 116cqw;
+  min-height: 392px;
+  max-height: 536px;
+  overflow: hidden;
+  backdrop-filter: blur(33px) saturate(1.2);
+  box-shadow:
+    0 42px 80px -12px #0506269e,
+    0 6px 22px #0d031d57,
+    0 0 0 1px #0007,
+    inset 0 0 0 1px #ffffff40,
+    inset 0 2px 1px #ffffff14;
+  transform-origin: 50% 60%;
+  letter-spacing: -0.015em;
+}
+#afterglow .popup :is(button, input) {
+  font-weight: 400;
+  line-height: 1.25;
+}
+#afterglow .winhead,
+#afterglow .titlegroup,
+#afterglow .filters,
+#afterglow .barinfo,
+#afterglow .hints,
+#afterglow .hints > span,
+#afterglow .notehead,
+#afterglow .noteend,
+#afterglow .again {
+  display: flex;
+  align-items: center;
+  gap: 2.1cqw;
+}
+#afterglow .winhead,
+#afterglow .barinfo,
+#afterglow .hints {
+  justify-content: space-between;
+  margin: 0 var(--g);
+  color: #bdbdc9;
+  font-size: var(--small);
+  letter-spacing: -0.01em;
+}
+#afterglow .titlegroup strong {
+  color: #fafaff;
+  font-weight: 620;
+  font-size: clamp(16px, 4.6cqw, 20px);
+  letter-spacing: -0.033em;
+}
+#afterglow .count {
+  min-width: 7.2cqw;
+  background: #ffffff13;
+  border-radius: 1.35cqw;
+  line-height: 1.62;
+  text-align: center;
+}
+#afterglow .winhead button {
+  min-height: 32px;
+  white-space: nowrap;
+  color: #d3d3e0;
+}
+#afterglow .winhead button:hover {
+  color: white;
+}
+#afterglow .glass {
+  display: grid;
+  place-items: center;
+  width: 7cqw;
+}
+#afterglow .glass svg.lucide {
+  width: 1.22em;
+  height: 1.22em;
+}
+#afterglow input.query {
+  font-size: var(--normal);
+  color: #fff;
+  flex: 1;
+  background: #ffffff10;
+  padding: 6px 10px;
+  border: 1px solid #ffffff21;
+  border-radius: 8px;
+  caret-color: var(--tint);
+}
+#afterglow input.query::placeholder {
+  color: #cecdd9;
+}
+#afterglow .filters {
+  align-self: start;
+  margin: 0 var(--g);
+  gap: 1.1cqw;
+  position: relative;
+  isolation: isolate;
+}
+#afterglow .filters button {
+  display: grid;
+  place-items: center;
+  color: #c4c4cf;
+  font-weight: 500;
+  font-size: var(--small);
+  padding: 0 3.5cqw;
+  height: max(7.4cqw, 26px);
+  border-radius: 1.9cqw;
+}
+#afterglow .filters button:hover {
+  color: white;
+  background: #ffffff09;
+}
+#afterglow .filters button[aria-pressed="true"] {
+  color: var(--tint);
+}
+#afterglow .glider {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 1.9cqw;
+  background: color-mix(in srgb, var(--tint) 15%, transparent);
+  z-index: -1;
+  transition:
+    width 0.22s,
+    transform 0.25s cubic-bezier(0.23, 0.8, 0.25, 1);
+}
+#afterglow .board {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+#afterglow .list {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: max(1.65cqw, 5px);
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 3cqw;
+  transition: transform 0.27s cubic-bezier(0.21, 0.8, 0.22, 1);
+}
+#afterglow .cliprow {
+  display: grid;
+  grid-template-columns: 4.4cqw minmax(0, 1fr) auto;
+  gap: 2.6cqw;
+  padding: 3.05cqw;
+  align-items: center;
+  min-height: max(13.1cqw, 46px);
+  border-radius: 2.25cqw;
+  text-align: left;
+  font-size: var(--normal);
+  line-height: 1.38;
+}
+#afterglow .cliprow svg.lucide {
+  color: #bbbbc8;
+  width: 100%;
+  height: auto;
+  stroke-width: 1.8;
+}
+#afterglow .cliprow[data-type="Links"],
+#afterglow .cliprow[data-type="Links"] svg,
+#afterglow .cliprow.on svg {
+  color: var(--tint);
+}
+#afterglow .cliprow .item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+#afterglow .cliprow kbd,
+#afterglow .again kbd {
+  border-radius: 1.2cqw;
+  font-size: var(--small);
+  line-height: 1.55;
+  color: #c8c8d0;
+  background: #ffffff09;
+  border: 1px solid #ffffff1c;
+  min-width: 8.3cqw;
+  letter-spacing: 0.035em;
+  text-align: center;
+}
+#afterglow .cliprow.on kbd {
+  color: var(--tint);
+  border-color: color-mix(in srgb, var(--tint) 20%, transparent);
+  background: color-mix(in srgb, var(--tint) 8%, transparent);
+}
+#afterglow .highlight {
+  position: absolute;
+  z-index: -1;
+  left: 3cqw;
+  right: 3cqw;
+  top: 0;
+  background: #ffffff19;
+  border-radius: 2.25cqw;
+  transition:
+    transform 0.175s cubic-bezier(0.2, 0.8, 0.23, 1),
+    height 0.18s;
+}
+#afterglow .highlight:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 4px;
+  background: var(--tint);
+}
+#afterglow .mountain {
+  display: block;
+  height: auto;
+  border-radius: 1.75cqw;
+  width: 32.5cqw;
+  max-width: 100%;
+  aspect-ratio: 1.9;
+  box-shadow: 0 0 0 1px #fff2;
+  transition: width 0.26s cubic-bezier(0.15, 0.8, 0.2, 1);
+}
+#afterglow .cliprow.expanded .mountain {
+  width: 100%;
+}
+#afterglow .hints {
+  letter-spacing: -0.02em;
+  border-top: 1px solid #ffffff23;
+  line-height: 1.25;
+  padding-bottom: 1%;
+}
+#afterglow .hints > span {
+  white-space: nowrap;
+  gap: 1.25cqw;
+}
+#afterglow .hints kbd {
+  color: #ececf2;
+}
+#afterglow .empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-direction: column;
+  text-align: center;
+}
+#afterglow .empty svg.lucide {
+  width: 13cqw;
+  height: 13cqw;
+  color: var(--tint);
+  stroke-width: 1.3;
+}
+#afterglow .empty strong {
+  font-size: var(--normal);
+}
+#afterglow .empty button,
+#afterglow .again {
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: #ffffff11;
+  color: var(--tint);
+  font-size: var(--small);
+}
+#afterglow .empty button:hover,
+#afterglow .again:hover {
+  background: #ffffff21;
+}
+#afterglow .editor {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(120deg, #282a38, #1b1a24);
+  font-size: var(--normal);
+  padding: 0 7cqw;
+}
+#afterglow .notehead,
+#afterglow .noteend {
+  font-size: var(--small);
+  color: #c5c5d4;
+  padding: 4.5cqw 0;
+  justify-content: space-between;
+}
+#afterglow .notehead {
+  letter-spacing: 0.02em;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  text-align: center;
+  border-bottom: 1px solid #fff2;
+}
+#afterglow .dotlights {
+  display: block;
+  width: 2.6cqw;
+  height: 2.6cqw;
+  border-radius: 100%;
+  background: #ff675f;
+  box-shadow:
+    4.2cqw 0 #fabc42,
+    8.4cqw 0 #3acb57;
+}
+#afterglow .notehead svg {
+  justify-self: end;
+}
+#afterglow .paper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3cqw;
+  min-height: 0;
+}
+#afterglow .paper h3 {
+  font: 650 6.6cqw/1.14 var(--display);
+  letter-spacing: -0.045em;
+  color: #fff;
+}
+#afterglow .pasted {
+  font-size: var(--normal);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.4cqw;
+  color: #dfdfec;
+}
+#afterglow .pasted > * {
+  display: block;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  position: relative;
+}
+#afterglow .pasted img {
+  height: auto;
+  width: 76%;
+  border-radius: 1.4cqw;
+}
+#afterglow .pasted .p-link {
+  color: var(--tint);
+}
+#afterglow .pasted > span:last-child:after,
+#afterglow .pasted:empty:after {
+  content: "";
+  display: inline-block;
+  background: var(--tint);
+  width: 2px;
+  height: 1.2em;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+}
+#afterglow .noteend {
+  border-top: 1px solid #ffffff29;
+  min-height: 18cqw;
+}
+#afterglow .noteend span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+#afterglow .noteend svg {
+  color: #81eebf;
+}
+#afterglow .again {
+  gap: 8px;
+  padding: 8px 9px;
+}
+#afterglow .again kbd {
+  padding: 0 4px;
+}
+#afterglow .box {
+  position: relative;
+  max-width: 100%;
+  width: 492px;
+  border-radius: 22px;
+  padding: clamp(20px, 3.2cqw, 32px);
+  background: #1a1a23;
+  border: 1px solid #ffffff26;
+  box-shadow: 0 26px 60px #0006;
+}
+#afterglow .boxhead {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 19px;
+}
+#afterglow .boxhead h2 {
+  font: 620 22px/1.15 var(--display);
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+#afterglow .x {
+  height: 30px;
+  width: 30px;
+  display: grid;
+  place-items: center;
+  color: #ceced8;
+  background: #fff1;
+  border-radius: 50%;
+  flex: none;
+}
+#afterglow .keys {
+  gap: 6px;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff15;
+  font-size: 14px;
+  color: #dedee8;
+  flex-wrap: wrap;
+}
+#afterglow .keys:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+#afterglow .keys kbd {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #ffffff12;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+#afterglow .menu {
+  display: none;
+  border-radius: 8px;
+}
+#afterglow .navpop {
+  position: absolute;
+  right: 15px;
+  top: calc(100% - 4px);
+  width: 156px;
+  text-align: left;
+  padding: 6px;
+  background: #191823;
+  color: white;
+  box-shadow:
+    inset 0 0 0 1px #ffffff24,
+    0 13px 25px #0c051f66;
+  border-radius: 14px;
+  font-size: 14px;
+}
+#afterglow .navpop :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 12px;
+  min-height: 40px;
+  border-radius: 8px;
+}
+#afterglow .navpop :is(button, a):hover {
+  background: #fff1;
+}
+#afterglow .keyset .push {
+  transform: translateY(0.18em);
+  box-shadow:
+    0 0.06em 0 #40414e,
+    inset 0 0 0 0.5px #ffffff28;
+}
+#afterglow .wide .miniwindow {
+  width: 110%;
+}
+#afterglow .access .miniwindow {
+  --t: var(--key);
+  top: 13%;
+}
+#afterglow .tile .miniwindow .miniline {
+  overflow: hidden;
+}
+#afterglow .board .cliprow {
+  min-height: max(12.9cqw, 44px);
+}
+#afterglow .board .list {
+  gap: max(1.5cqw, 4px);
+}
+#afterglow .editor .paper h3 {
+  font-size: 6.25cqw;
+}
+#afterglow .editor .pasted {
+  font-size: clamp(13px, 3.6cqw, 16px);
+  gap: 1.4cqw;
+}
+#afterglow .popup .notehead button {
+  color: var(--key);
+}
+#afterglow .boxhead .x {
+  display: grid;
+  place-items: center;
+}
+#afterglow.freeze * {
+  animation-play-state: paused !important;
+}
+@container (max-width:860px) {
+  #afterglow .navcenter {
+    left: 44%;
+  }
+  #afterglow .tiles {
+    --pad: 2.58cqw;
+    --gap: 1.9cqw;
+  }
+  #afterglow .tile.wide {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  }
+  #afterglow .minitabs {
+    gap: 1.28cqw;
+  }
+  #afterglow .miniline {
+    gap: 0.56em;
+    padding-inline: 0.5em;
+  }
+  #afterglow .delivery {
+    height: 83%;
+  }
+  #afterglow .quick .keyset {
+    bottom: 18%;
+  }
+  #afterglow .inkdots button {
+    width: 3.9cqw;
+  }
+  #afterglow .label {
+    margin-bottom: 1.35em;
+  }
+  #afterglow .tile h3 {
+    font-size: clamp(19px, 2.5cqw, 21px);
+  }
+  #afterglow .finder {
+    padding: 7px;
+    margin-left: -4px;
+  }
+  #afterglow .access .miniwindow {
+    top: 16%;
+  }
+  #afterglow .quick .keyset kbd {
+    min-width: 2.4em;
+  }
+}
+@container (max-width:670px) {
+  #afterglow .topnav .navcenter,
+  #afterglow .rightnav .gh {
+    display: none;
+  }
+  #afterglow .menu {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-right: -7px;
+    font-size: 18px;
+  }
+  #afterglow .topnav {
+    height: 61px;
+    padding: 0 20px;
+  }
+  #afterglow .hero {
+    min-height: 545px;
+    padding: 76px 15px 42px;
+  }
+  #afterglow .hero h1 {
+    font-size: 9.43cqw;
+    max-width: 100%;
+  }
+  #afterglow .hero .lead {
+    max-width: 21em;
+  }
+  #afterglow .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --pad: clamp(18px, 3.85cqw, 26px);
+    --gap: 2.6cqw;
+  }
+  #afterglow .tile {
+    min-height: 300px;
+  }
+  #afterglow .wide .scene {
+    min-height: 221px;
+  }
+  #afterglow .tile .titleblock {
+    max-width: 100%;
+  }
+  #afterglow .tile h3 {
+    font-size: 21px;
+  }
+  #afterglow .tile p {
+    font-size: 14px;
+  }
+  #afterglow .inkdots button {
+    width: clamp(29px, 5.15cqw, 35px);
+  }
+  #afterglow .tile.wide {
+    grid-template-columns: minmax(0, 41%) minmax(0, 1fr);
+  }
+  #afterglow .delivery {
+    padding: 20px 15px;
+    gap: 17px;
+  }
+  #afterglow .minitabs {
+    gap: 2.3cqw;
+  }
+  #afterglow .mid {
+    padding-inline: 4px;
+  }
+  #afterglow .second {
+    margin-inline: 4px;
+  }
+  #afterglow .colour {
+    order: 5;
+  }
+  #afterglow .vault {
+    order: 6;
+    grid-column: span 2;
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr 1fr;
+    min-height: 236px;
+    gap: 20px;
+  }
+  #afterglow .vault .scene {
+    margin-bottom: 0;
+  }
+  #afterglow .vault .titleblock {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  #afterglow .footer {
+    font-size: 13px;
+  }
+  #afterglow .foot .brand {
+    display: none;
+  }
+  #afterglow .footlinks {
+    justify-content: space-between;
+    width: 100%;
+    row-gap: 4px;
+  }
+  #afterglow .footlinks a {
+    margin-left: auto;
+  }
+  #afterglow .footlinks button:first-child {
+    display: none;
+  }
+}
+@container (max-width:494px) {
+  #afterglow .hero,
+  #afterglow .second {
+    border-radius: 20px;
+  }
+  #afterglow .hero {
+    min-height: 572px;
+    padding: 82px 14px 58px;
+  }
+  #afterglow .topnav {
+    padding: 0 15px;
+    height: 54px;
+  }
+  #afterglow .topnav .download {
+    display: none;
+  }
+  #afterglow .demo {
+    font-size: 13.5px;
+  }
+  #afterglow .hero h1 {
+    font-size: clamp(40px, 12cqw, 55px);
+    max-width: 6.85em;
+    line-height: 1.02;
+    letter-spacing: -0.05em;
+    margin-block: 22px 14px;
+  }
+  #afterglow .hero .lead {
+    font-size: 16px;
+    max-width: 17.4em;
+    text-shadow: 0 1px 8px #331584bf;
+  }
+  #afterglow .centre > .download {
+    font-size: 15px;
+    margin-top: 25px;
+  }
+  #afterglow .tickline {
+    max-width: 255px;
+    margin-top: 26px;
+    gap: 7px;
+  }
+  #afterglow .tickline span {
+    font-size: 11.5px;
+  }
+  #afterglow .mid {
+    padding-top: 61px;
+    padding-inline: 5px;
+    padding-bottom: 52px;
+  }
+  #afterglow .tiles {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 31px;
+    --pad: 23px;
+  }
+  #afterglow .tile,
+  #afterglow .tile.wide,
+  #afterglow .tile.vault {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: var(--pad);
+    min-height: 0;
+  }
+  #afterglow .tile .scene,
+  #afterglow .wide .scene {
+    margin-bottom: 24px;
+    min-height: 154px;
+    max-height: 188px;
+    order: -1;
+    justify-items: center;
+  }
+  #afterglow .tile h3 {
+    font-size: 23px;
+  }
+  #afterglow .tile p {
+    font-size: 14px;
+    margin-top: 9px;
+  }
+  #afterglow .label {
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  #afterglow .tile .titleblock {
+    width: 100%;
+  }
+  #afterglow .wide .scene:has(.miniwindow) {
+    min-height: 207px;
+    margin: 0 0 18px;
+    overflow: hidden;
+    mask-image: linear-gradient(#0000 0%, #000 8%, #000 82%, #0000 100%);
+  }
+  #afterglow .wide .miniwindow {
+    width: min(92%, 279px);
+    left: 50%;
+    translate: -50% 0;
+    top: 10%;
+    font-size: 13px;
+  }
+  #afterglow .wide .minitabs {
+    gap: 13px;
+  }
+  #afterglow .access .insidelink {
+    margin-top: 19px;
+    font-size: 14px;
+  }
+  #afterglow .finder {
+    margin: 0;
+    width: min(100%, 290px);
+    font-size: 14px;
+    padding: 10px;
+  }
+  #afterglow .preview-pic {
+    width: min(97%, 284px);
+  }
+  #afterglow .delivery {
+    width: min(100%, 295px);
+    padding: 17px 21px;
+    gap: 12px;
+    top: 0;
+    left: 50%;
+    translate: -50%;
+    height: 100%;
+  }
+  #afterglow .delivery strong {
+    font-size: 19px;
+  }
+  #afterglow .delivery .mtext {
+    font-size: 13px;
+  }
+  #afterglow .quick .scene {
+    min-height: 191px;
+  }
+  #afterglow .quick .keyset {
+    left: 50%;
+    translate: -50%;
+    bottom: 12%;
+  }
+  #afterglow .quick .keyset kbd {
+    font-size: 16px;
+  }
+  #afterglow .stack {
+    max-width: 239px;
+    font-size: 13px;
+  }
+  #afterglow .vault .scene {
+    gap: 15px;
+    max-height: none;
+    margin-bottom: 26px;
+  }
+  #afterglow .close-power {
+    font-size: 13px;
+  }
+  #afterglow .inkdots {
+    margin-top: 15px;
+    gap: 6px;
+  }
+  #afterglow .inkdots button {
+    width: 32px;
+  }
+  #afterglow .second {
+    padding-inline: 10px;
+    margin-bottom: 37px;
+  }
+  #afterglow .call-actions {
+    flex-direction: column;
+  }
+  #afterglow .call-actions :is(.download, .gh) {
+    width: 182px;
+    justify-content: center;
+    font-size: 14px;
+  }
+  #afterglow .outro .headline {
+    font-size: 29px;
+  }
+  #afterglow .footlinks {
+    gap: 8px 12px;
+    justify-content: center;
+  }
+  #afterglow .footlinks a {
+    margin-left: 0;
+  }
+  #afterglow .footlinks .playing {
+    order: 4;
+  }
+  #afterglow .foot {
+    justify-content: center;
+  }
+  #afterglow .dim .showcase {
+    width: calc(100% - 22px);
+  }
+}
+@container (max-width:335px) {
+  #afterglow .hints > span {
+    gap: 3px;
+  }
+  #afterglow .filters button {
+    padding-inline: 3.1cqw;
+  }
+  #afterglow .winhead .titlegroup {
+    gap: 1.5cqw;
+  }
+  #afterglow .tile .scene:has(.miniwindow) {
+    margin-inline: -5px;
+    width: calc(100% + 10px);
+  }
+  #afterglow .hero .lead {
+    font-size: 15px;
+  }
+}
+@media (pointer: coarse) {
+  #afterglow .filters button,
+  #afterglow .winhead button,
+  #afterglow .x,
+  #afterglow .shut,
+  #afterglow .menu,
+  #afterglow .demo,
+  #afterglow .download,
+  #afterglow .call-actions .gh,
+  #afterglow .navpop :is(button, a),
+  #afterglow .empty button,
+  #afterglow .again,
+  #afterglow .close-power,
+  #afterglow .insidelink,
+  #afterglow .flip {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  #afterglow .inkdots button {
+    min-width: 44px;
+  }
+  #afterglow .tile .scene .keyset button kbd {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #afterglow .filters {
+    justify-content: space-between;
+    gap: 0;
+  }
+  #afterglow .popup {
+    min-height: 418px;
+    grid-template-rows: 13% 12% minmax(0, 1fr) 8.4% 9.5%;
+  }
+  #afterglow .editor {
+    min-height: 418px;
+  }
+  #afterglow input.query,
+  #afterglow .findinput input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #afterglow * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+#afterglow .dim {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#afterglow .dim .box,
+#afterglow .dim .showcase {
+  margin-bottom: 12px;
+}
+#afterglow .dim .box {
+  overflow-wrap: anywhere;
+}
+#afterglow .board {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #66657a transparent;
+}
+#afterglow .board .list {
+  transition: none;
+}
+#afterglow .board .cliprow.expanded .item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#afterglow .demo:focus-visible {
+  outline-color: white;
+}
+#afterglow .minihead .flip {
+  flex-shrink: 0;
+}
+#afterglow .freeze * {
+  animation-play-state: paused !important;
+}
+@media (min-width: 1450px) {
+  #afterglow .tile .minitabs {
+    gap: 16px;
+  }
+}
+@media (max-width: 670px) {
+  #afterglow .web .hero {
+    min-height: max(545px, calc(92svh - 16px));
+  }
+}
+@media (max-width: 494px) {
+  #afterglow .web .hero {
+    min-height: max(572px, calc(96svh - 16px));
+  }
+}
+@media (max-height: 510px) {
+  #afterglow .dim .popup,
+  #afterglow .dim .editor {
+    height: calc(100dvh - 22px);
+    min-height: 275px;
+  }
+  #afterglow .dim .popup {
+    grid-template-rows: 48px 45px 1fr 30px 35px;
+  }
+  #afterglow .editor .paper {
+    overflow-y: auto;
+    justify-content: safe center;
+  }
+  #afterglow .editor .notehead,
+  #afterglow .editor .noteend {
+    padding: 5px 0;
+  }
+}
+
+#afterglow .access .miniwindow .miniline:last-child,
+#afterglow .colour .miniwindow .miniline:last-child {
+  display: none;
+}
+#afterglow .release {
+  margin: clamp(32px, 5vw, 76px) auto 0;
+  text-align: center;
+  padding: clamp(22px, 4vw, 55px) 12px;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 50% 120%, #6329b644, transparent 78%),
+    linear-gradient(135deg, #191428, #0e0c14);
+  box-shadow: inset 0 0 0 1px #ffffff1a;
+}
+#afterglow .release small {
+  color: #ccaaff;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+#afterglow .release h3 {
+  font: 400 clamp(26px, 3vw, 42px)/1.1 var(--head);
+  letter-spacing: -0.04em;
+  margin: 14px 0;
+}
+#afterglow .release p {
+  color: #c0bbc9;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+#afterglow .release p button {
+  color: #e4d1ff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#afterglow .collections {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 790px;
+  margin: 28px auto;
+  gap: clamp(5px, 1.5vw, 18px);
+}
+#afterglow .collections button {
+  background: #ffffff08;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #ffffff18;
+  padding: 22px 0;
+  font-size: clamp(11px, 1.6vw, 16px);
+  color: #e6defb;
+}
+#afterglow .collections b {
+  display: block;
+  font: 500 clamp(16px, 4vw, 35px)/1.3 var(--display);
+  color: #fff;
+  margin-bottom: 10px;
+}
+#afterglow .collections button:hover {
+  background: #bc95ff25;
+}
+#afterglow .dim .showcase {
+  width: min(472px, 100% - 22px);
+}
+#afterglow .dim .popup {
+  height: min(530px, 100dvh - 26px);
+  min-height: 268px;
+  grid-template-rows: 11% 11% 10% minmax(0, 1fr) 8% 11%;
+}
+#afterglow .modes,
+#afterglow .tools {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  margin: 0 3cqw;
+  font-size: var(--small);
+}
+#afterglow .modes {
+  border-bottom: 1px solid #ffffff1c;
+}
+#afterglow .modes button:not(.shut) {
+  flex: auto;
+  padding: 1.55cqw 0.5cqw;
+  color: #c7c5d0;
+}
+#afterglow .modes [aria-pressed="true"],
+#afterglow .modes button:hover,
+#afterglow .catalog button:is(:hover, :focus-visible) {
+  background: #ffffff18;
+  border-radius: 9px;
+  color: white;
+}
+#afterglow .popup .insert {
+  color: var(--tint);
+  font-weight: 600;
+}
+#afterglow .popup :disabled {
+  opacity: 0.45;
+}
+#afterglow .popup select,
+#afterglow .tools input {
+  border: 0;
+  color: #f3f1ff;
+  background: #ffffff10;
+  min-width: 0;
+  font: inherit;
+  padding: 1.6cqw;
+  border-radius: 8px;
+  max-width: 45%;
+}
+#afterglow .popup option {
+  background: #24242b;
+}
+#afterglow .popup:has(.picker:not([hidden])) > :is(.winhead, .filters, .board, .barinfo, .hints) {
+  display: none;
+}
+#afterglow .picker {
+  grid-row: 2/-1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 2cqw;
+  padding: 2cqw 0;
+}
+#afterglow .tools input {
+  flex: 1;
+}
+#afterglow .catalog {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 3cqw;
+  scrollbar-width: thin;
+}
+#afterglow .catalog h4 {
+  font-size: var(--small);
+  padding: 2cqw 1cqw;
+  color: #bebbcf;
+}
+#afterglow .glyphs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  font-size: 6cqw;
+}
+#afterglow .catalog button {
+  min-height: 11cqw;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+#afterglow .picker[data-kind="Kaomoji"] .glyphs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: var(--normal);
+}
+#afterglow .pasted {
+  overflow: auto;
+  white-space: pre-wrap;
+}
+#afterglow .popup .cliprow[aria-pressed="true"] kbd {
+  background: var(--key);
+  color: #16151a;
+}

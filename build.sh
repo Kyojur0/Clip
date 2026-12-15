@@ -16,6 +16,7 @@ contents=Clip.app/Contents
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cp Info.plist "$contents/Info.plist"
 cp .build/Clip.icns "$contents/Resources/Clip.icns"
+cp Resources/Characters.tsv Resources/Unicode-License.txt Resources/Kaomojikan-License.txt "$contents/Resources/"
 install -m 755 .build/Clip "$contents/MacOS/Clip"
 plutil -lint "$contents/Info.plist"
 codesign --force --sign - Clip.app

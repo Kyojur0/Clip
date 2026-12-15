@@ -1,5 +1,7 @@
 # Clip
 
+**v1.4.1** · [Website and interactive demo](https://clip-for-mac.vercel.app/)
+
 Build Clip using the [instructions below](#building), then open **Clip.app** in this folder. Look for the clipboard icon in the menu bar. Clip has no Dock icon and does not start at login. Choose **Quit Clip** to end the session. Opening the app again starts with empty history.
 
 ## Using Clip
@@ -70,3 +72,29 @@ open Clip.app
 ```
 
 Tests use a separate pasteboard and synthetic data. They exercise data handling, window layout, keyboard actions, scrolling, ordering, animation interruption, rapid reopening, migration, capture preferences, preview isolation and settings controls. The test timing measures the call to show the window, excluding screen refresh and external caret lookup. The private pasteboard tests do not send keystrokes into another application.
+
+## Website
+
+The one-page site lives in [website](website/). It serves static files with no build step or external runtime dependencies. The demo loads the shared catalogue through the website/Resources symlink. When deploying static files, include the contents of Resources under that path. From the repository root, run the following command and open [the local preview](http://127.0.0.1:4173/).
+
+```sh
+python3 -m http.server 4173 --bind 127.0.0.1 --directory website
+```
+
+Choose **Try Clip** to use the sample clipboard. The demo uses only built-in examples and a temporary note in the browser. The installed Mac app may intercept ⌥V before the browser receives it. **Get Clip for Mac** links directly to the build instructions on GitHub.
+
+## Clip 1.4
+
+Use Tab and Shift-Tab to switch between Clipboard, Emoji, Symbols and Kaomoji. The popup opens on Clipboard. Search by typing or choose a category. Use the arrow keys to navigate and Return to pick. The hand menu changes skin tone for supported emoji. Recent characters and the tone choice last only for this session.
+
+- **Transform** — click **Aa** next to a text clip or link. Choose uppercase, lowercase, title case or plain text, then confirm. The original clip stays intact.
+- **Select** — click clips in the order you want to paste them. Click again to deselect. Numbers show the order. You can also start with Command-click or toggle a row with Space outside search. Choose new lines, spaces or commas, then click Paste or press Return. Escape cancels selection.
+- Mixed selections use a single rich document. Apps supporting RTFD can receive inline images. Plain-text destinations only receive the text portions. Paste single images individually in apps without rich attachment support.
+
+The offline character catalogue includes fully qualified emoji and names from [Unicode Emoji 15.1](https://www.unicode.org/Public/emoji/15.1/emoji-test.txt), grouped with their available skin tones, under the [Unicode licence](Resources/Unicode-License.txt). Glyph availability depends on macOS.
+
+### Continuous scrolling in 1.4.1
+
+Scroll up and down through all categories in Emoji, Symbols or Kaomoji. Use the category menu to jump to a section, or type to search the whole tab. Page Up and Page Down move the selection vertically. Search and paste controls stay in place.
+
+The bundled catalogue works offline. It includes symbols selected from [UnicodeData 15.1](https://www.unicode.org/Public/15.1.0/ucd/UnicodeData.txt) and single-line faces adapted from [Kaomojikan's dataset](https://github.com/kaomojikan/kaomoji-data/tree/60c92ea4e85279ad42ff525e9a40464ebeb1003e) with English category names and search aliases. See the [Unicode](Resources/Unicode-License.txt) and [Kaomojikan](Resources/Kaomojikan-License.txt) notices. Counts reflect distinct characters, excluding duplicates across groups.

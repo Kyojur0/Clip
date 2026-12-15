@@ -56,7 +56,7 @@ final class Card: FlippedView {
     func showShortcut(_ number: Int?) {
         guard shortcut != number else { return }
         shortcut = number
-        enter.isHidden = !selected || number != nil
+        enter.isHidden = selectionOrder != nil || !selected || number != nil
         setAccessibilityHelp(number.map { "Press Command-\($0) to paste" })
         needsDisplay = true
     }
@@ -74,11 +74,21 @@ final class Card: FlippedView {
     var selected = false {
         didSet {
             guard oldValue != selected else { return }
-            enter.isHidden = !selected || shortcut != nil
+            enter.isHidden = selectionOrder != nil || !selected || shortcut != nil
             updateColors()
         }
     }
-    private var textWidth: CGFloat { max(1, bounds.width - 106) }
+    var selectionOrder: Int? {
+        didSet {
+            icon.isHidden = selectionOrder != nil
+            enter.isHidden = selectionOrder != nil || !selected || shortcut != nil
+            needsDisplay = true
+        }
+    }
+    var transformRect: NSRect {
+        NSRect(x: bounds.width - 87, y: bounds.midY - 17, width: 32, height: 34)
+    }
+    private var textWidth: CGFloat { max(1, bounds.width - (entry.data.text == nil ? 106 : 135)) }
     private var textRect: NSRect { NSRect(x: 44, y: inset, width: textWidth, height: bounds.height - 2 * inset) }
     private var dark: Bool { effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
     private var foreground: NSColor { entry.isLink ? accent.tint(dark: dark) : .labelColor }
@@ -247,7 +257,30 @@ final class Card: FlippedView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        if let shortcut { drawShortcut(shortcut) }
+        if let n = selectionOrder {
+            let tint = accent.tint(dark: dark)
+            let path = NSBezierPath(ovalIn: NSRect(x:10,y:bounds.midY-12,width:24,height:24))
+            if n > 0 {
+                tint.withAlphaComponent(0.13).setFill()
+                NSBezierPath(roundedRect: bounds, xRadius:9,yRadius:9).fill()
+                tint.setFill()
+                path.fill()
+                let value = NSAttributedString(string:String(n), attributes:[
+                    .font:NSFont.systemFont(ofSize:n > 99 ? 10 : 12, weight:.semibold),
+                    .foregroundColor: dark ? NSColor.black : NSColor.white])
+                value.draw(at:NSPoint(x:22-value.size().width/2,y:bounds.midY-value.size().height/2))
+            } else {
+                NSColor.secondaryLabelColor.setStroke()
+                path.stroke()
+            }
+        } else {
+            if let shortcut { drawShortcut(shortcut) }
+            if entry.data.text != nil {
+                let aa = NSAttributedString(string:"Aa",attributes:[.font:NSFont.systemFont(ofSize:13),
+                    .foregroundColor: selected ? accent.tint(dark:dark) : NSColor.secondaryLabelColor])
+                aa.draw(at:NSPoint(x:transformRect.midX-aa.size().width/2,y:bounds.midY-aa.size().height/2))
+            }
+        }
         if let image {
             let size = imageSize(image)
             let rect = NSRect(x: 44, y: round(bounds.midY - size.height/2), width: size.width, height: size.height)
