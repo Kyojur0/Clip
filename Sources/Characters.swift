@@ -5,6 +5,7 @@ enum ClipTab: String, CaseIterable {
     case emoji = "Emoji"
     case symbols = "Symbols"
     case kaomoji = "Kaomoji"
+    case gifs = "GIFs"
 }
 
 struct Glyph {
@@ -59,7 +60,7 @@ final class ClipTabs: FlippedView {
             b.tag = i
             b.isBordered = false
             b.image = NSImage(
-                systemSymbolName: ["list.clipboard", "face.smiling", "character", "cat"][i],
+                systemSymbolName: ["list.clipboard", "face.smiling", "character", "cat", "film"][i],
                 accessibilityDescription: nil)
             b.imagePosition = .imageLeading
             b.imageHugsTitle = true
@@ -70,7 +71,7 @@ final class ClipTabs: FlippedView {
     required init?(coder: NSCoder) { fatalError() }
     override func layout() {
         super.layout()
-        let width = (bounds.width - 8) / 4
+        let width = (bounds.width - 8) / CGFloat(buttons.count)
         for (i, b) in buttons.enumerated() {
             b.frame = NSRect(x: 4 + CGFloat(i) * width, y: 4, width: width, height: bounds.height - 8)
             b.imagePosition = width < 100 ? .noImage : .imageLeading

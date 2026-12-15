@@ -13,6 +13,7 @@ final class Popup: NSPanel {
     private var outside: Any?
     private var isDismissing = false
     private var destination: NSRunningApplication?
+    var onGIFSetup: (() -> Void)?
     var onPick: ((Entry, Bool, NSRunningApplication?) -> Void)?
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -38,6 +39,10 @@ final class Popup: NSPanel {
         isMovable = false
         contentView = panel
         appearance = prefs.theme.appearance
+        panel.gifs.onSetup = { [weak self] in
+            self?.dismiss()
+            self?.onGIFSetup?()
+        }
         panel.onCancel = { [weak self] in self?.dismiss() }
         panel.onPick = { [weak self] entry, plain in
             guard let self else { return }

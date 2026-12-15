@@ -56,13 +56,21 @@ final class Card: FlippedView {
     func showShortcut(_ number: Int?) {
         guard shortcut != number else { return }
         shortcut = number
-        enter.isHidden = selectionOrder != nil || !selected || number != nil
+        enter.isHidden = gallery || selectionOrder != nil || !selected || number != nil
         setAccessibilityHelp(number.map { "Press Command-\($0) to paste" })
         needsDisplay = true
     }
     private let icon = NSImageView()
     private let enter = NSImageView()
     private let animation = LayoutMotion()
+    private(set) var gallery = false
+    func layoutImage(gallery: Bool, width: CGFloat) {
+        guard image != nil, self.gallery != gallery || frame.width != width else { return }
+        self.gallery = gallery
+        setFrameSize(NSSize(width: width, height: frame.height))
+        icon.isHidden = gallery || selectionOrder != nil
+        resize()
+    }
     private var progress: CGFloat = 0
     private var inner: NSScrollView?
     private var image: NSImage?
@@ -74,14 +82,14 @@ final class Card: FlippedView {
     var selected = false {
         didSet {
             guard oldValue != selected else { return }
-            enter.isHidden = selectionOrder != nil || !selected || shortcut != nil
+            enter.isHidden = gallery || selectionOrder != nil || !selected || shortcut != nil
             updateColors()
         }
     }
     var selectionOrder: Int? {
         didSet {
-            icon.isHidden = selectionOrder != nil
-            enter.isHidden = selectionOrder != nil || !selected || shortcut != nil
+            icon.isHidden = gallery || selectionOrder != nil
+            enter.isHidden = gallery || selectionOrder != nil || !selected || shortcut != nil
             needsDisplay = true
         }
     }
@@ -171,6 +179,12 @@ final class Card: FlippedView {
     }
 
     private func resize() {
+        if gallery {
+            setFrameSize(NSSize(width: bounds.width, height: round(bounds.width * 0.61)))
+            enter.isHidden = true
+            needsDisplay = true
+            return
+        }
         let low = CGFloat(min(collapsedLines, totalPreviewLines))
         let high = CGFloat(min(10, totalPreviewLines))
         let height = image.map { imageSize($0).height } ?? ((low + (high - low) * progress) * line)
@@ -256,7 +270,38 @@ final class Card: FlippedView {
         label.draw(at: NSPoint(x: round(badge.midX - size.width / 2), y: round(badge.midY - size.height / 2)))
     }
 
+    private func drawGallery(_ image: NSImage) {
+        NSGraphicsContext.saveGraphicsState()
+        let edge = NSBezierPath(roundedRect: bounds.insetBy(dx:1,dy:1), xRadius:11, yRadius:11)
+        edge.addClip()
+        let scale = max(bounds.width/image.size.width, bounds.height/image.size.height) * (1 + 0.1 * progress)
+        let size = NSSize(width:image.size.width*scale, height:image.size.height*scale)
+        let rect = NSRect(x:bounds.midX-size.width/2,y:bounds.midY-size.height/2,width:size.width,height:size.height)
+        image.draw(in:rect,from:.zero,operation:.sourceOver,fraction:1,respectFlipped:true,hints:[.interpolation:NSImageInterpolation.high])
+        NSGradient(starting:.clear,ending:NSColor.black.withAlphaComponent(0.78))?.draw(
+            in:NSRect(x:0,y:bounds.height-44,width:bounds.width,height:44),angle:90)
+        let attrs: [NSAttributedString.Key:Any] = [.foregroundColor:NSColor.white,.font:NSFont.systemFont(ofSize:12,weight:.medium)]
+        (entry.details as NSString).draw(at:NSPoint(x:11,y:bounds.height-26),withAttributes:attrs)
+        let badge = selectionOrder.map { $0 == 0 ? "○" : String($0) } ?? shortcut.map { "⌘"+String($0) }
+        if let badge {
+            let box = NSRect(x:bounds.width-45,y:8,width:36,height:23)
+            NSColor.black.withAlphaComponent(0.65).setFill()
+            NSBezierPath(roundedRect:box,xRadius:7,yRadius:7).fill()
+            let text = NSAttributedString(string:badge,attributes:attrs)
+            text.draw(at:NSPoint(x:box.midX-text.size().width/2,y:box.midY-text.size().height/2))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        if selected || (selectionOrder ?? 0)>0 {
+            accent.tint(dark:dark).setStroke()
+            edge.lineWidth = 2
+            edge.stroke()
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
+        if gallery, let image { drawGallery(image); return }
+        NSColor.labelColor.withAlphaComponent(dark ? 0.055 : 0.05).setFill()
+        NSBezierPath(roundedRect:bounds,xRadius:11,yRadius:11).fill()
         if let n = selectionOrder {
             let tint = accent.tint(dark: dark)
             let path = NSBezierPath(ovalIn: NSRect(x:10,y:bounds.midY-12,width:24,height:24))

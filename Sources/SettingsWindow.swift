@@ -24,6 +24,7 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
     private let reset = NSButton()
     private let access = NSButton()
     private let hoverTest = NSButton()
+    private let onlineGIFs = NSButton()
     private let clearSamples = NSButton()
     private let shortcutHint = NSTextField(labelWithString: "")
     private let springHint = NSTextField(wrappingLabelWithString: "")
@@ -313,8 +314,44 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         button(clearSamples, "Clear samples", in: box, frame: NSRect(x: 160, y: 62, width: 169, height: 32),
                id: "samples", action: #selector(switchSamples))
         note(limitHint, in: page, y: 389, height: 49)
-        let privateNote = NSTextField(labelWithString: "Local only · History clears when you quit Clip")
-        note(privateNote, in: page, y: 455, height: 24)
+        let online = group(in: page, y: 433, labels: ["Online GIFs"])
+        button(onlineGIFs, GIFAccess.enabled ? "KLIPY · On…" : "Set up KLIPY…", in: online,
+               frame: NSRect(x: 160, y: 10, width: 169, height: 32), id: "onlineGIFs", action: #selector(configureGIFs))
+    }
+
+    @objc func configureGIFs() {
+        select(.advanced)
+        let alert = NSAlert()
+        alert.messageText = "Online GIFs with KLIPY"
+        alert.informativeText = "Clip uses offline samples until you enable KLIPY. When online, KLIPY receives GIF searches and selections. Your clipboard history stays on this Mac. The app key is saved in your login Keychain."
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 26))
+        field.placeholderString = GIFAccess.enabled ? "Replacement KLIPY app key" : "KLIPY app key"
+        field.setAccessibilityLabel("KLIPY app key")
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Enable")
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Get a key…")
+        if GIFAccess.enabled { alert.addButton(withTitle: "Disable and remove key") }
+        alert.window.initialFirstResponder = field
+        alert.beginSheetModal(for: self) { [weak self] result in
+            guard let self else { return }
+            let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            field.stringValue = ""
+            if result == .alertThirdButtonReturn {
+                NSWorkspace.shared.open(URL(string: "https://partner.klipy.com/")!)
+                return
+            }
+            let remove = result.rawValue == NSApplication.ModalResponse.alertFirstButtonReturn.rawValue + 3
+            guard result == .alertFirstButtonReturn || remove else { return }
+            let valid = !key.isEmpty && key.count <= 512 && !key.contains(where: { $0.isWhitespace })
+            let success = (remove || valid) && GIFAccess.save(remove ? nil : key)
+            self.onlineGIFs.title = GIFAccess.enabled ? "KLIPY · On…" : "Set up KLIPY…"
+            if !success {
+                let error = NSAlert()
+                error.messageText = !remove && !valid ? "Enter a valid app key." : "Couldn’t update the login Keychain."
+                error.beginSheetModal(for: self)
+            }
+        }
     }
 
     private func commit(_ next: ClipPreferences, undo: ClipPreferences? = nil) {

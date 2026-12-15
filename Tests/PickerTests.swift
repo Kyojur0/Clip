@@ -52,8 +52,10 @@ extension ClipChecks {
         check(result?.data.text == "£", "paste symbol")
         panel.show(for: nil)
         send(48, "", .shift)
+        check(view.tabs.selected == .gifs && panel.frame.size == frame.size, "shift tab wraps to GIFs")
+        send(48, "", .shift)
         render(view, as: "Kaomoji")
-        check(view.tabs.selected == .kaomoji, "shift tab wraps")
+        check(view.tabs.selected == .kaomoji, "shift tab moves from GIFs to kaomoji")
         view.picker.search("shrug")
         send(36)
         check(result?.data.text == "¯\\_(ツ)_/¯", "kaomoji paste")
@@ -189,6 +191,22 @@ extension ClipChecks {
         preview.clipboard.tabs.choose(.emoji)
         preview.clipboard.picker.commit()
         check(board.changeCount == before && preview.history.entries.count == 4, "settings picker stays isolated")
+        panel.dismiss()
+        for sample in GIFItem.samples("").prefix(5) {
+            history.insert(Entry(Snapshot(image:(PasteType("com.compuserve.gif"),try! Data(contentsOf:sample.full))))!)
+        }
+        panel.show(for:nil)
+        press("Images")
+        render(view,as:"Gallery")
+        let gallery=descendants(Card.self,in:view).filter{$0.gallery}
+        check(gallery.count==5 && Set(gallery.map{$0.frame.minX}).count==2,"two gallery columns")
+        check(gallery.allSatisfy{$0.entry.details.contains("×")},"image metadata")
+        send(124)
+        check(gallery.first{$0.selected}?.frame.minX == gallery.map{$0.frame.minX}.max(),"right selects adjacent thumbnail")
+        send(125)
+        check(gallery.first{$0.selected}!.frame.minY>0,"down moves one gallery row")
+        press("All")
+        check(gallery.allSatisfy{!$0.gallery && $0.frame.width>400},"full width restored")
         panel.dismiss()
     }
 }

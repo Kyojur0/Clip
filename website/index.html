@@ -222,7 +222,7 @@
                 ><span
                   ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
                     <use href="#icon-check" /></svg
-                  >Runs locally</span
+                  >Local history</span
                 ><span
                   ><svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
                     <use href="#icon-check" /></svg
@@ -234,9 +234,26 @@
           <section class="mid" id="features" aria-labelledby="after-features">
             <h2 class="headline" id="after-features">Your last 100 copies,<br />one shortcut away.</h2>
             <div class="release">
-              <small>New in Clip 1.4.1</small>
-              <h3>Find just the right character.</h3>
-              <p>Scroll through every category or search by name. Try a collection in the demo.</p>
+              <small>New in Clip 1.6</small>
+              <h3>Find the right reaction.</h3>
+              <p>Search GIFs as you type, star favourites and revisit recent picks.</p>
+              <div class="reactstrip">
+                <button data-launch="GIFs" aria-label="Try the GIF picker">
+                  <img loading="lazy" src="./reactions/0.gif" alt="" /><img
+                    loading="lazy"
+                    src="./reactions/1.gif"
+                    alt=""
+                  /><img loading="lazy" src="./reactions/4.gif" alt="" />
+                </button>
+              </div>
+              <p>
+                <button data-launch="GIFs">Try GIFs</button>　·　<button data-launch="Images">
+                  Explore the image gallery
+                </button>
+              </p>
+              <p class="gifnote">
+                This demo uses sample GIFs. On Mac, add your own KLIPY key for online search.
+              </p>
               <div class="collections">
                 <button data-launch="Emoji"><b>👋 🥹 ✨</b>1,898 emoji</button>
                 <button data-launch="Symbols"><b>⌘ → ∞</b>2,647 symbols</button>
@@ -550,7 +567,7 @@
                   >View on GitHub</a
                 >
               </div>
-              <span class="smallnote">macOS 14+ &nbsp;·&nbsp; v1.4.1</span>
+              <span class="smallnote">macOS 14+ &nbsp;·&nbsp; v1.6</span>
             </div>
           </section>
         </main>
@@ -589,7 +606,7 @@
           <div class="popup">
             <div class="modes" role="group" aria-label="Choose collection">
               <button aria-pressed="true">Clipboard</button><button>Emoji</button
-              ><button>Symbols</button><button>Kaomoji</button
+              ><button>Symbols</button><button>Kaomoji</button><button>GIFs</button
               ><button class="shut" aria-label="Close demo">
                 <svg class="lucide" aria-hidden="true" viewBox="0 0 24 24">
                   <use href="#icon-x" />
@@ -611,6 +628,8 @@
                   <option>👋🏿</option>
                 </select>
               </div>
+              <div class="gifbar" hidden></div>
+              <div class="phrases" hidden></div>
               <div class="catalog"></div>
             </div>
             <div class="winhead">

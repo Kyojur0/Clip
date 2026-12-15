@@ -18,6 +18,8 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     private var compact: Bool { !preferences.comfortable }
     private let listTop: CGFloat = 144
     let tabs = ClipTabs(frame:.zero)
+    let gifs = GIFPicker(frame:.zero)
+    private var showingGIFs: Bool { tabs.selected == .gifs }
     let picker = CharacterPicker(frame:.zero)
     private var picking: Bool { tabs.selected != .clipboard }
     private let selectMode = NSButton(title:"Select",target:nil,action:nil)
@@ -141,8 +143,24 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         scroll.documentView = list
         body.addSubview(scroll)
         body.addSubview(empty)
-        for view: NSView in [tabs,picker,picker.tone,selectMode,transform,action,join] {
+        for view: NSView in [tabs,gifs,picker,picker.tone,selectMode,transform,action,join] {
             body.addSubview(view)
+        }
+        gifs.isHidden = true
+        gifs.offlineOnly = preview
+        gifs.onChoose = { [weak self] in self?.onPick?($0,false) }
+        gifs.onSuggestion = { [weak self] text in
+            guard let self else{return}
+            self.search.stringValue=text
+            self.window?.makeFirstResponder(self.search)
+            self.search.currentEditor()?.selectedRange=NSRange(location:text.utf16.count,length:0)
+        }
+        gifs.onCategory = { [weak self] in
+            guard let self, self.searching else { return }
+            self.window?.makeFirstResponder(nil)
+            self.search.isHidden = true
+            self.search.stringValue = ""
+            self.layoutPanel()
         }
         picker.isHidden = true
         picker.onChoose = { [weak self] in self?.onPick?($0,true) }
@@ -209,7 +227,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         marker.needsDisplay = true
         layoutPanel()
         strip.updateColors()
-        if picking { picker.configure(tabs.selected,tint:tint,motion:motion,direct:prefs.directPaste); picker.search(search.stringValue) }
+        if picking && !showingGIFs { picker.configure(tabs.selected,tint:tint,motion:motion,direct:prefs.directPaste); picker.search(search.stringValue) }
         if cache.values.first.map({ $0.compact != compact || $0.pointSize != prefs.fontSize }) == true {
             refresh()
         } else {
@@ -234,7 +252,9 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         strip.frame = NSRect(x:21,y:103,width:w-124,height:32)
         picker.frame = NSRect(x:20,y:106,width:w-40,height:h-106)
         picker.tone.isHidden = tabs.selected != .emoji || searching
-        picker.isHidden = !picking
+        picker.isHidden = !picking || showingGIFs
+        gifs.frame = picker.frame
+        gifs.isHidden = !showingGIFs
         strip.isHidden = picking
         selectMode.isHidden = picking && !searching
         selectMode.title = picking || selecting ? "Cancel" : "Select"
@@ -279,7 +299,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         var updated = [ObjectIdentifier: Card]()
         for entry in history.entries {
             let id = ObjectIdentifier(entry)
-            if let card = cache[id], card.frame.width == width, card.compact == small, card.pointSize == preferences.fontSize {
+            if let card = cache[id], (card.gallery || card.frame.width == width), card.compact == small, card.pointSize == preferences.fontSize {
                 updated[id] = card
             } else {
                 updated[id] = Card(entry: entry, width: width, compact: small, pointSize: preferences.fontSize, accent: preferences.accent)
@@ -311,6 +331,8 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         index = 0
         for (i, card) in cards.enumerated() {
             if card.superview == nil { list.addSubview(card) }
+            let full = max(80, body.bounds.width - 2 * sideMargin)
+            card.layoutImage(gallery: strip.selection == .images, width: strip.selection == .images ? floor((full - rowGap)/2) : full)
             card.selected = i == 0
             card.showShortcut(number(at: i))
         }
@@ -332,12 +354,14 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     // Only the scroll document changes height. The panel itself is sized once on open.
     private func arrange() {
         var y: CGFloat = 0
-        for card in cards {
-            if card.frame.minY != y || card.frame.minX != sideMargin { card.setFrameOrigin(NSPoint(x: sideMargin, y: y)) }
-            y += card.frame.height + rowGap
+        for (i,card) in cards.enumerated() {
+            let right = card.gallery && i % 2 == 1
+            let origin = NSPoint(x:sideMargin + (right ? card.frame.width + rowGap : 0),y:y)
+            if card.frame.origin != origin { card.setFrameOrigin(origin) }
+            if !card.gallery || right || i == cards.count-1 { y += card.frame.height + rowGap }
         }
         list.setFrameSize(NSSize(width: scroll.contentSize.width, height: max(scroll.contentSize.height, y - rowGap)))
-        marker.isHidden = cards.isEmpty
+        marker.isHidden = cards.isEmpty || strip.selection == .images
         if !glide.active, let current { marker.frame = current.frame; marker.needsDisplay = true }
     }
 
@@ -403,12 +427,16 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             search.stringValue = ""
         }
         strip.reset()
-        if picking { picker.search(""); layoutPanel() } else { filter() }
+        if picking { searchCollection(""); layoutPanel() } else { filter() }
+    }
+
+    private func searchCollection(_ query: String) {
+        if showingGIFs { gifs.search(query) } else { picker.search(query) }
     }
 
     func controlTextDidChange(_ notification: Notification) {
         guard searching else { return }
-        if picking { picker.search(search.stringValue) } else { filter() }
+        if picking { searchCollection(search.stringValue) } else { filter() }
     }
 
     @objc private func clearAll() {
@@ -479,6 +507,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
 
     override func mouseMoved(with event: NSEvent) {
         guard window?.isVisible == true, sheet == nil else { return }
+        if showingGIFs { gifs.hover(event.locationInWindow); return }
         if picking { picker.hover(event.locationInWindow); return }
         if !empty.isHidden {
             empty.hover(empty.bounds.contains(empty.convert(event.locationInWindow, from: nil)), motion: motion)
@@ -501,6 +530,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
     }
 
     override func mouseExited(with event: NSEvent) {
+        gifs.endHover()
         empty.hover(false, motion: motion)
         collapse()
     }
@@ -598,11 +628,12 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         }
         if picking {
             if event.keyCode == 53 {
-                if searching { closeSearch() } else { onCancel?() }
+                if searching { closeSearch() } else if !showingGIFs || !gifs.back() { onCancel?() }
                 return true
             }
             if searching && [123,124].contains(event.keyCode) { return false }
-            if picker.navigate(event.keyCode) { return true }
+            if showingGIFs && searching && event.keyCode == 49 { return false }
+            if showingGIFs ? gifs.navigate(event.keyCode,shift:shift) : picker.navigate(event.keyCode) { return true }
             if !searching && [49,51,117].contains(event.keyCode) { return true }
         }
         switch event.keyCode {
@@ -611,9 +642,14 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
         case 36, 76:
             if selecting { if !batch.isEmpty { commitSelection() } }
             else if let current { pick(current, plain: shift) }
+        case 123, 124:
+            guard strip.selection == .images else { return false }
+            collapse()
+            select(index + (event.keyCode == 124 ? 1 : -1), reveal:true)
         case 125, 126:
             collapse()
-            select(index + (event.keyCode == 125 ? 1 : -1), reveal: true)
+            let step = strip.selection == .images ? 2 : 1
+            select(index + (event.keyCode == 125 ? step : -step), reveal: true)
         case 121, 116:
             expanded?.scrollText(down: event.keyCode == 121)
         case 49 where !searching:
@@ -627,7 +663,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
                 if search.currentEditor() != nil { return false }
                 if !search.stringValue.isEmpty {
                     search.stringValue.removeLast()
-                    if picking { picker.search(search.stringValue) } else { filter() }
+                    if picking { searchCollection(search.stringValue) } else { filter() }
                 }
             } else if !selecting, let current, !event.isARepeat {
                 let old = index
@@ -642,7 +678,7 @@ final class ClipboardView: NSView, NSTextFieldDelegate {
             if !searching { beginSearch() }
             search.stringValue += string
             search.currentEditor()?.selectedRange = NSRange(location: search.stringValue.utf16.count, length: 0)
-            if picking { picker.search(search.stringValue) } else { filter() }
+            if picking { searchCollection(search.stringValue) } else { filter() }
         }
         return true
     }
@@ -655,16 +691,19 @@ extension ClipboardView {
         window?.makeFirstResponder(nil)
         search.isHidden = true
         search.stringValue = ""
-        let prompt = "Search " + tabs.selected.rawValue.lowercased()
+        gifs.stop()
+        let prompt = showingGIFs ? "Search GIFs" : "Search " + tabs.selected.rawValue.lowercased()
         search.placeholderString = prompt
         search.setAccessibilityLabel(prompt)
         find.title = prompt
         strip.reset()
         filter()
-        if picking {
+        if showingGIFs {
+            gifs.open(preferences,tint:tint,motion:motion)
+        } else if picking {
             picker.configure(tabs.selected,tint:tint,motion:motion,direct:preferences.directPaste)
         }
-        if window?.isVisible == true { motion.reveal(picking ? picker : scroll) }
+        if window?.isVisible == true { motion.reveal(showingGIFs ? gifs : (picking ? picker : scroll)) }
     }
 
     @objc private func toggleMode() {

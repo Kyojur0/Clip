@@ -2258,3 +2258,188 @@ svg.lucide {
   background: var(--key);
   color: #16151a;
 }
+#afterglow .reactstrip button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 28px auto 32px;
+}
+#afterglow .reactstrip img {
+  width: clamp(80px, 16vw, 160px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 18%;
+  transform: rotate(-9deg);
+  box-shadow: 0 8px 20px #09021865;
+}
+#afterglow .reactstrip img:nth-child(2) {
+  transform: translateY(-6%) scale(1.07);
+  z-index: 1;
+}
+#afterglow .reactstrip img:last-child {
+  transform: rotate(9deg);
+}
+#afterglow .release .gifnote {
+  margin-top: 12px;
+  font-size: 13px;
+}
+#afterglow .popup .cliprow {
+  background: #ffffff0c;
+}
+#afterglow .popup .gallery {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#afterglow .gallery .cliprow {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  aspect-ratio: 1.65;
+}
+#afterglow .gallery .cliprow.on {
+  box-shadow: 0 0 0 2px var(--key) inset;
+}
+#afterglow .gallery .highlight,
+#afterglow .gallery .lucide {
+  display: none;
+}
+#afterglow .gallery .cliprow .mountain {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+#afterglow .gallery .expanded .mountain {
+  scale: 1.12;
+}
+#afterglow .gallery kbd {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #151525bd;
+}
+#afterglow .gallery .cliprow:after {
+  content: attr(data-size);
+  position: absolute;
+  inset: auto 0 0;
+  padding: 6cqw 2cqw 2cqw;
+  font-size: var(--small);
+  background: linear-gradient(transparent, #0b071fce);
+  color: white;
+}
+#afterglow .picker[data-kind="GIFs"] {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 1.5cqw;
+}
+#afterglow .picker[data-kind="GIFs"] input {
+  max-width: none;
+}
+#afterglow .gifbar,
+#afterglow .phrases {
+  display: flex;
+  margin: 0 3cqw;
+  gap: 1cqw;
+}
+#afterglow .gifbar button,
+#afterglow .phrases button {
+  flex: 1;
+  padding: 1.45cqw 0;
+  border-radius: 8px;
+  font-size: var(--small);
+}
+#afterglow .gifbar [aria-pressed="true"],
+#afterglow .phrases button {
+  background: #ffffff14;
+  color: var(--tint);
+}
+#afterglow .topics,
+#afterglow .results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.7cqw;
+}
+#afterglow .topics button {
+  overflow: hidden;
+  text-align: left;
+  position: relative;
+  isolation: isolate;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #426179, #243047);
+  padding: 13cqw 0 2cqw 2cqw;
+  font: 600 var(--normal) var(--display);
+  color: white;
+  text-shadow: 0 2px 5px #12122388;
+}
+#afterglow .topics button:nth-child(2n) {
+  background: #b54a32;
+}
+#afterglow .topics button:nth-child(3n) {
+  background: #7454ac;
+}
+#afterglow .topics button:nth-child(4n) {
+  background: #a13b67;
+}
+#afterglow .topics button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(50deg, #100b30b0, transparent 72%);
+  z-index: -1;
+}
+#afterglow .topics img {
+  position: absolute;
+  height: 100%;
+  width: 60%;
+  right: 0;
+  top: 0;
+  object-fit: cover;
+  z-index: -2;
+  mask-image: linear-gradient(90deg, transparent, #000 32%);
+}
+#afterglow .results {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+#afterglow .results > div {
+  position: relative;
+}
+#afterglow .results .choosegif,
+#afterglow .choosegif img {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+}
+#afterglow .results .gifstar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-radius: 50%;
+  background: #141424c9;
+  min-height: 29px;
+  height: 29px;
+  width: 29px;
+  font-size: 19px;
+  color: white;
+}
+#afterglow .results .gifstar[aria-pressed="true"] {
+  color: #ffda69;
+}
+@media (hover: hover) {
+  #afterglow .results > div:not(:hover, :focus-within) .gifstar[aria-pressed="false"] {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #afterglow .choosegif img,
+  #afterglow .gallery .mountain {
+    transition: scale 0.23s;
+  }
+  #afterglow .choosegif:hover img {
+    scale: 1.08;
+    transition-delay: 0.25s;
+  }
+}

@@ -439,6 +439,7 @@ enum ClipChecks {
         check(instant.entries.isEmpty, "clear cancels outstanding work")
         print(String(format: "First show() including capture and window order %.2f ms (not display latency)", openTime))
         pickerTests()
+        gifTests()
         settingsTests()
         print("PASS \(count) checks. Synthetic data only.")
     }

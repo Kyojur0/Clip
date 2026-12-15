@@ -1,12 +1,12 @@
 # Clip
 
-**v1.4.1** · [Website and interactive demo](https://clip-for-mac.vercel.app/)
+**v1.6.0** · [Website and interactive demo](https://clip-for-mac.vercel.app/)
 
 Build Clip using the [instructions below](#building), then open **Clip.app** in this folder. Look for the clipboard icon in the menu bar. Clip has no Dock icon and does not start at login. Choose **Quit Clip** to end the session. Opening the app again starts with empty history.
 
 ## Using Clip
 
-Copy text, a link or an image, then press **⌥V** where you want to paste. Clip tries to open near the text cursor and falls back to the pointer. Use **Settings…** in the menu bar to change the shortcut, location, row size, appearance and motion speed. Only settings are saved. The shortcuts and behaviours below use the defaults.
+Copy text, a link or an image, then press **⌥V** where you want to paste. Clip tries to open near the text cursor and falls back to the pointer. Use **Settings…** in the menu bar to change the shortcut, location, row size, appearance and motion speed. Settings are saved locally. An optional KLIPY key is stored in your login Keychain. The shortcuts and behaviours below use the defaults.
 
 | Action | Result |
 | --- | --- |
@@ -23,6 +23,18 @@ Copy text, a link or an image, then press **⌥V** where you want to paste. Clip
 | Outside click or ⌥V again | Dismiss |
 
 **Clear all** clears the history in Clip. The Mac's current clipboard is separate and keeps its last item. Choosing an item places it on that clipboard, moves it to the top of Clip and attempts to paste it. Recopying the same text updates the stored formatting.
+
+## Clipboard and GIFs in 1.6
+
+The **All** list uses rounded rows with character counts, link domains or image dimensions in the footer. **Images** opens a two-column gallery. Use the arrow keys to move between thumbnails. Hovering zooms the preview, and choosing a thumbnail pastes the original image.
+
+**Discover** opens with animated category covers. Select a category or start typing. Suggestions appear above the results as you type. Star a GIF to add it to **Favourites**. **Recent** lists up to 30 picks. Both lists keep references in memory for this session and clear on quit.
+
+Press **⌥V** and then **Shift-Tab** to jump straight to GIFs. Clip starts with 15 original animated samples generated locally at build time. Try **cat crying**, browse categories, or scroll vertically. Use the arrows and Return, or click a GIF to paste it. With direct paste off, use ⌘V after choosing. Some apps only accept a still image or a link.
+
+For live search, choose **Set up online GIFs…** in the picker or **Settings → Advanced → Online GIFs**. Create a platform under **API Keys** in the [KLIPY Partner Panel](https://partner.klipy.com/) and enter the app key in Clip. [KLIPY’s quickstart](https://docs.klipy.com/) describes testing limits and production approval. A copied key can appear in clipboard managers like any other text. Keep it out of source control and clear sensitive copies after setup.
+
+The category covers and search suggestions are local. With online GIFs enabled, choosing a category or typing in GIFs requests results from KLIPY. Search can send partial queries while you type, at most once every 320 ms during continuous typing. KLIPY receives requests for previews, selected GIFs and share events. **Shift-Return** or **Shift-click** copies or pastes the original online GIF URL. Clip does not upload clipboard history. GIF picks bypass Clip history, but the system clipboard holds your selection. The Settings preview always uses samples. Choose **Disable and remove key** to return to offline samples.
 
 ## Finding a clip
 
@@ -85,7 +97,7 @@ Choose **Try Clip** to use the sample clipboard. The demo uses only built-in exa
 
 ## Clip 1.4
 
-Use Tab and Shift-Tab to switch between Clipboard, Emoji, Symbols and Kaomoji. The popup opens on Clipboard. Search by typing or choose a category. Use the arrow keys to navigate and Return to pick. The hand menu changes skin tone for supported emoji. Recent characters and the tone choice last only for this session.
+Use Tab and Shift-Tab to switch between Clipboard, Emoji, Symbols, Kaomoji and GIFs. The popup opens on Clipboard. Search by typing or choose a category. Use the arrow keys to navigate and Return to pick. The hand menu changes skin tone for supported emoji. Recent characters and the tone choice last only for this session.
 
 - **Transform** — click **Aa** next to a text clip or link. Choose uppercase, lowercase, title case or plain text, then confirm. The original clip stays intact.
 - **Select** — click clips in the order you want to paste them. Click again to deselect. Numbers show the order. You can also start with Command-click or toggle a row with Space outside search. Choose new lines, spaces or commas, then click Paste or press Return. Escape cancels selection.

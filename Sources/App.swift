@@ -48,6 +48,10 @@ final class ClipApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = item("Quit Clip", #selector(quit), "q")
         status.menu = menu
         hotkey.action = { [weak self] in self?.toggle() }
+        popup.onGIFSetup = { [weak self] in
+            self?.openSettings()
+            self?.settings?.configureGIFs()
+        }
         popup.onPick = { [weak self] entry, plain, destination in
             guard let self, self.history.select(entry, plain: plain) else { NSSound.beep(); return }
             guard self.preferences.directPaste else { return }

@@ -26,6 +26,30 @@
     glass = q(".glass"),
     empty = q(".empty"),
     reopen = q(".again");
+  for (const [file, name, age] of [
+    ["aurora.webp", "Purple aurora", "12 min ago"],
+    ["reactions/4.gif", "Chill frog", "14 min ago"],
+    ["reactions/1.gif", "Love heart", "18 min ago"],
+  ]) {
+    const row = rows[2].cloneNode(true),
+      img = row.querySelector("img");
+    img.src = "./" + file;
+    img.alt = name;
+    row.dataset.age = age;
+    row.setAttribute("aria-label", "Paste " + name);
+    list.append(row);
+    rows.push(row);
+  }
+  for (const row of rows.filter((r) => r.dataset.type === "Images")) {
+    const img = row.querySelector("img");
+    const size = () => {
+      row.dataset.size = img.naturalWidth + " × " + img.naturalHeight;
+      if (active === row) highlight(row);
+    };
+    img.addEventListener("load", size);
+    if (img.complete && img.naturalWidth)
+      row.dataset.size = img.naturalWidth + " × " + img.naturalHeight;
+  }
   let order = [...rows],
     filtered = [],
     filter = 0,
@@ -38,7 +62,7 @@
     point = null,
     anchor = null;
 
-  const text = (row) => row.querySelector(".item")?.textContent || "Mount Fuji at sunset";
+  const text = (row) => row.querySelector(".item")?.textContent || row.querySelector("img").alt;
   function motion(el, frames, duration = 300, ease = "cubic-bezier(.18,.78,.25,1)") {
     if (!theme.moving || reduced.matches) return;
     return el.animate(frames, { duration, easing: ease });
@@ -76,7 +100,7 @@
     row.classList.add("on");
     q(".barinfo span").textContent =
       row.dataset.type === "Images"
-        ? "760 × 400"
+        ? row.dataset.size || "Image"
         : row.dataset.type === "Links"
           ? new URL(text(row)).hostname
           : text(row).length + " characters";
@@ -85,6 +109,7 @@
   }
   function refresh() {
     collapse();
+    list.classList.toggle("gallery", filter === 3);
     let needle = search.value.trim().toLowerCase();
     tabs.forEach((t, i) => t.setAttribute("aria-pressed", String(i === filter)));
     filtered = order.filter(
@@ -120,7 +145,18 @@
     if (resetRows) {
       order = [...rows];
       order.forEach((row) => list.append(row));
-      rows.forEach((r, i) => (r.dataset.age = ["Just now", "2 min ago", "5 min ago", "9 min ago"][i]));
+      rows.forEach(
+        (r, i) =>
+          (r.dataset.age = [
+            "Just now",
+            "2 min ago",
+            "5 min ago",
+            "9 min ago",
+            "12 min ago",
+            "14 min ago",
+            "18 min ago",
+          ][i]),
+      );
     }
     filter = 0;
     emptyNow = false;
@@ -224,6 +260,10 @@
     const launch = source.dataset.launch;
     const target = modes.find((m) => m.textContent === launch);
     if (target) mode(target);
+    if (launch === "Images") {
+      reset(true);
+      tabs[3].click();
+    }
     if (launch === "multi" || launch === "case") {
       reset(true);
       if (launch === "multi") selection(true);
@@ -312,7 +352,170 @@
   }
   multi.onclick = () => selection(!selecting);
   insert.onclick = () => (selecting ? send(chosen) : paste(active));
+  const reactions = [
+    "Crying cat sad tears",
+    "Love heart",
+    "Happy duck dance",
+    "Wow surprise",
+    "Chill frog meme",
+    "LOL funny laugh",
+    "Cat love blush",
+    "Yes party",
+    "Sleepy cat meme",
+    "Confused duck meme",
+    "Love pink heart",
+    "Funny frog",
+    "Nope reaction",
+    "Cat crying funny",
+    "Duck love",
+  ];
+  const categories = [
+    ["Trending", 2, ""],
+    ["Reactions", 3, "reactions"],
+    ["Memes", 4, "memes"],
+    ["Love", 1, "love"],
+    ["Cats", 0, "cat"],
+    ["Funny", 5, "funny"],
+    ["Celebration", 7, "party"],
+    ["Chill", 8, "chill"],
+  ];
+  const sets = [
+    [0, 3, 7, 12],
+    [4, 8, 9],
+    [1, 6, 10, 14],
+    [2, 5, 11, 13],
+  ];
+  const sections = ["Discover", "Favourites", "Recent"];
+  const stars = new Set(),
+    recents = [];
+  let group = 0,
+    topic = null;
+  const gifMode = () => picker.dataset.kind === "GIFs";
+  const gifBar = q(".gifbar"),
+    suggestions = q(".phrases");
+  function makeButton(parent, title, click) {
+    const b = document.createElement("button");
+    b.textContent = title;
+    b.onclick = click;
+    parent.append(b);
+    return b;
+  }
+  function reaction(i) {
+    const img = new Image();
+    img.src = "./reactions/" + i + ".gif";
+    img.alt = reactions[i];
+    syncReaction(img);
+    return img;
+  }
+  function gifPanel() {
+    const term = field.value.trim().toLowerCase();
+    gifBar.replaceChildren();
+    suggestions.replaceChildren();
+    catalog.replaceChildren();
+    catalog.scrollTop = 0;
+    sections.forEach((name, i) => {
+      const b = makeButton(gifBar, name, () => {
+        group = i;
+        topic = null;
+        field.value = "";
+        gifPanel();
+      });
+      b.setAttribute("aria-pressed", String(group === i));
+    });
+    const grid = document.createElement("div");
+    catalog.append(grid);
+    if (!term && group === 0 && topic === null) {
+      grid.className = "topics";
+      for (const [title, id, query] of categories) {
+        const b = makeButton(grid, title, () => {
+          topic = query;
+          gifPanel();
+        });
+        b.prepend(reaction(id));
+      }
+      return;
+    }
+    const needle = term || topic || "";
+    const ids =
+      group === 1
+        ? [...stars]
+        : group === 2
+          ? recents
+          : reactions
+              .map((_, i) => i)
+              .filter((i) => {
+                const words =
+                  reactions[i] +
+                  " " +
+                  ["reactions", "memes", "love", "funny"][sets.findIndex((set) => set.includes(i))];
+                return needle.split(" ").every((w) => words.toLowerCase().includes(w));
+              });
+    if (term)
+      [
+        "cat crying",
+        "cat love",
+        "cat funny",
+        "sleepy cat",
+        "happy duck",
+        "duck love",
+        "frog chill",
+        "frog funny",
+        "love heart",
+        "wow surprise",
+        "yes party",
+        "funny",
+        "meme",
+      ]
+        .filter((w) => w !== term && w.includes(term))
+        .slice(0, 3)
+        .forEach((w) =>
+          makeButton(suggestions, w, () => {
+            field.value = w;
+            gifPanel();
+            field.focus();
+          }),
+        );
+    grid.className = "results";
+    for (const i of ids) {
+      const slot = document.createElement("div");
+      grid.append(slot);
+      const b = makeButton(slot, "", () => {
+        const old = recents.indexOf(i);
+        if (old >= 0) recents.splice(old, 1);
+        recents.unshift(i);
+        showNote(reaction(i));
+      });
+      b.append(reaction(i));
+      b.className = "choosegif";
+      const star = makeButton(slot, "", () => {
+        if (stars.has(i)) stars.delete(i);
+        else stars.add(i);
+        if (group === 1) gifPanel();
+        else updateStar();
+      });
+      function updateStar() {
+        star.className = "gifstar";
+        star.textContent = stars.has(i) ? "★" : "☆";
+        star.setAttribute("aria-pressed", String(stars.has(i)));
+        star.setAttribute("aria-label", (stars.has(i) ? "Unfavourite " : "Favourite ") + reactions[i]);
+      }
+      updateStar();
+    }
+    if (!ids.length)
+      catalog.textContent =
+        group === 1
+          ? "Star a GIF to see it here."
+          : group === 2
+            ? "Your last GIF picks will appear here."
+            : "No sample matches. Try “cat”.";
+  }
   function render() {
+    if (gifMode()) {
+      topic = null;
+      group = 0;
+      gifPanel();
+      return;
+    }
     if (!library) return;
     const query = field.value.trim().toLowerCase();
     const sections = new Map();
@@ -354,10 +557,16 @@
       return;
     }
     picker.dataset.kind = button.textContent;
+    groups.hidden = gifMode();
+    gifBar.hidden = suggestions.hidden = !gifMode();
     tone.hidden = picker.dataset.kind !== "Emoji";
     field.value = "";
     field.placeholder = "Search " + picker.dataset.kind.toLowerCase();
     field.focus({ preventScroll: true });
+    if (gifMode()) {
+      render();
+      return;
+    }
     if (!library) {
       catalog.textContent = "Loading characters…";
       try {
@@ -388,21 +597,27 @@
     groups.selectedIndex = 0;
   };
   catalog.onclick = (e) => {
-    if (!e.target.matches("button")) return;
+    if (gifMode() || !e.target.matches("button")) return;
     const span = document.createElement("span");
     span.textContent = e.target.textContent;
     showNote(span);
   };
   function moveCharacter(e) {
     if (e.target.matches("select")) return;
-    const buttons = Array.from(catalog.querySelectorAll("button"));
+    const buttons = Array.from(catalog.querySelectorAll("button:not(.gifstar)"));
     if (!buttons.length) return;
     if (e.target === field && e.key === "Enter") {
       e.preventDefault();
       buttons[0].click();
       return;
     }
-    const step = picker.dataset.kind === "Kaomoji" ? 2 : 8;
+    const step = gifMode()
+      ? catalog.querySelector(".topics")
+        ? 2
+        : 3
+      : picker.dataset.kind === "Kaomoji"
+        ? 2
+        : 8;
     const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: step, ArrowUp: -step }[e.key];
     if (!delta || (e.target === field && Math.abs(delta) === 1)) return;
     e.preventDefault();
@@ -426,7 +641,9 @@
       const photo = row.dataset.type === "Images";
       const el = document.createElement(photo ? "img" : "span");
       if (photo) {
-        el.src = q(".mountain").src;
+        const source = row.querySelector("img");
+        el.src = source.dataset.animated || source.src;
+        syncReaction(el);
         el.alt = text(row);
       } else {
         const original = text(row);
@@ -626,6 +843,16 @@
       return;
     }
     if (!filtered.length) return;
+    if (
+      filter === 3 &&
+      e.target !== search &&
+      ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)
+    ) {
+      e.preventDefault();
+      const delta = { ArrowDown: 2, ArrowUp: -2, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      filtered[filtered.indexOf(active) + delta]?.focus();
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const i = filtered.indexOf(active),
@@ -787,7 +1014,31 @@
       el.setAttribute("aria-pressed", String(el.dataset.tone === tone)),
     );
   }
+  // Freeze each local GIF on a single frame for Pause and Reduce Motion.
+  function syncReaction(img) {
+    if (!img.src.includes("/reactions/") && !img.dataset.animated) return;
+    if (theme.moving && !reduced.matches) {
+      if (img.dataset.animated) {
+        img.src = img.dataset.animated;
+        delete img.dataset.animated;
+      }
+      return;
+    }
+    if (img.dataset.animated) return;
+    if (!img.complete) {
+      img.addEventListener("load", () => syncReaction(img), { once: true });
+      return;
+    }
+    if (!img.naturalWidth) return;
+    const frame = document.createElement("canvas");
+    frame.width = img.naturalWidth;
+    frame.height = img.naturalHeight;
+    frame.getContext("2d").drawImage(img, 0, 0);
+    img.dataset.animated = img.src;
+    img.src = frame.toDataURL();
+  }
   function syncMotion() {
+    all("img").forEach(syncReaction);
     root.classList.toggle("freeze", !theme.moving || reduced.matches);
     switcher.children[0].hidden = !theme.moving;
     switcher.children[1].hidden = theme.moving;
